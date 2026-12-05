@@ -1,0 +1,34 @@
+name: Web CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    name: Test and build (web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      # Informational for now: the codebase still has prettier formatting errors (run `bun run format`
+      # once, then remove continue-on-error to make this check blocking).
+      - name: Lint (informational)
+        run: bun run lint
+        continue-on-error: true
+      - run: bun run test
+      - run: bun run build
