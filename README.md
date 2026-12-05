@@ -1,133 +1,177 @@
-<p align="center"><img src="docs/icon/icon.svg" alt="Ikona Chrapak" width="120"></p>
+<p align="center"><img src="docs/icon/icon.svg" alt="Chrapak icon" width="120"></p>
 
 # Chrapak
 
-Aplikacja, która **nagrywa i analizuje Twoje chrapanie podczas snu** oraz zestawia je z danymi z pierścienia i opaski: fazami snu, saturacją (SpO₂) i tętnem. Nagrania zostają na telefonie.
+**Snore recording and sleep analysis app for Android · Aplikacja na Androida do nagrywania i analizy chrapania podczas snu**
 
-Projekt ma dwie części:
+🇬🇧 English · [🇵🇱 Polski](README.pl.md)
 
-| Część | Gdzie | Stan |
+[![License](https://img.shields.io/github/license/pi0trdotsys/Chrapak)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/pi0trdotsys/Chrapak)](https://github.com/pi0trdotsys/Chrapak/releases/latest)
+![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)
+
+An app that **records and analyses your snoring during sleep** and sets it against data from a ring and a band: sleep stages, blood oxygen saturation (SpO₂) and heart rate. Recordings stay on the phone.
+
+The project has two parts:
+
+| Part | Where | Status |
 |---|---|---|
-| **Makieta interaktywna** (React, dane testowe) | `src/` | gotowa, z pięcioma motywami wyglądu |
-| **Aplikacja na Androida** (Kotlin, Jetpack Compose) | `android/` | działa na telefonie: automatyczny nasłuch (noc i drzemki o każdej porze poza nocą, potwierdzane dźwiękiem), detekcja dwustopniowa, raport z Health Connect, analiza nagrań, widżet, aktywność na żywo, motywy z Material You. Czeka na test pełnej nocy |
+| **Interactive mockup** (React, test data) | `src/` | done, with five visual themes |
+| **Android app** (Kotlin, Jetpack Compose) | `android/` | runs on a phone: automatic listening (the night, and naps at any time outside the night, confirmed by sound), two-stage detection, a Health Connect report, recording analysis, a widget, a live activity, Material You themes. Waiting for a full-night test |
 
-Docelowy sprzęt: telefon z Androidem (mikrofon), **RingConn Gen 2 Air** i **Xiaomi Smart Band 10** jako źródła danych o śnie przez Health Connect.
+Target hardware: an Android phone (microphone), with **RingConn Gen 2 Air** and **Xiaomi Smart Band 10** as sleep data sources through Health Connect.
 
-## Aplikacja na Androida: zrzuty ekranu
+## Android app: screenshots
 
-Zrzuty z telefonu (Poco z Androidem 17, motyw Ciemny). Raport i nagrania pokazują dane testowe: naśladowane chrapanie z kilkuminutowych prób, a nie prawdziwą noc.
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screens/noc-nasluch.png" width="230" alt="Ekran Noc podczas nasłuchu"><br><sub>Noc: nasłuch trwa</sub></td>
-    <td align="center"><img src="docs/screens/noc-gotowosc.png" width="230" alt="Ekran Noc, czuwanie i lista kontrolna"><br><sub>Noc: czuwanie i lista kontrolna</sub></td>
-    <td align="center"><img src="docs/screens/raport.png" width="230" alt="Poranny raport"><br><sub>Raport</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screens/raport-os-czasu.png" width="230" alt="Oś czasu nocy"><br><sub>Oś czasu i wnioski</sub></td>
-    <td align="center"><img src="docs/screens/nagrania.png" width="230" alt="Lista nagrań chrapania"><br><sub>Nagrania</sub></td>
-    <td align="center"><img src="docs/screens/analiza.png" width="230" alt="Analiza nagrania"><br><sub>Analiza: rytm, przerwy, pasma</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screens/analiza-model.png" width="230" alt="Co słyszy model YAMNet"><br><sub>Analiza: co słyszy YAMNet</sub></td>
-    <td align="center"><img src="docs/screens/ustawienia.png" width="230" alt="Ustawienia automatycznego nasłuchu"><br><sub>Ustawienia: automat</sub></td>
-    <td align="center"><img src="docs/screens/ustawienia-wyglad.png" width="230" alt="Wybór motywu"><br><sub>Ustawienia: wygląd</sub></td>
-  </tr>
-</table>
-
-### Widżet i aktywność na żywo
-
-Widżet 1×1 / 2×1 na ekran główny pokazuje bieżący stan: Nasłuch, Czuwam, Sprawdzam (kandydat na drzemkę czeka na potwierdzenie) albo Wyłączony. Na Androidzie 16+ trwający nasłuch jest też promowanym powiadomieniem, czyli chipem z czasem w pasku stanu. Chip pojawia się dopiero wtedy, gdy drzemka jest potwierdzona dźwiękiem w pokoju, więc fałszywy alarm go nie pokazuje.
-
-<img src="docs/screens/widget-stany.png" width="460" alt="Widżet w czterech stanach: Wyłączony, Czuwam, Sprawdzam, Nasłuch">
-
-<img src="docs/screens/live-update-chip.png" width="360" alt="Chip aktywności na żywo w pasku stanu">
-
-> Zrzuty widżetu i chipa pochodzą z emulatora Androida (z telefonu nie robiłem ich, bo ekran blokady i pasek stanu pokazują dane osobiste). Wygląd na Poco może się nieco różnić.
-
-### Motywy w aplikacji
-
-Ten sam ekran w sześciu motywach (siódmy, Systemowy, wybiera Jasny lub Ciemny według telefonu). Material You bierze kolory z tapety telefonu.
-
-<img src="docs/screens/motywy-noc.png" alt="Ekran Noc w motywach: Ciemny, Jasny, Material You, Żar, Las, Czerń OLED">
-
-<img src="docs/screens/motywy-raport.png" alt="Raport w motywach: Ciemny, Jasny, Material You, Żar, Las, Czerń OLED">
-
-## Motywy wyglądu (makieta)
-
-> Podglądy poniżej pochodzą z makiety webowej. W aplikacji na Androida motywy są w sekcji wyżej.
-
-
-Motyw wybierasz w **Ustawienia → Wygląd**, a wybór zapamiętuje się w przeglądarce. Motywy zmieniają tylko kolory i zaokrąglenia, układ ekranów jest wszędzie ten sam.
+Screenshots from a phone (Poco running Android 17, Dark theme). The report and recordings show test data: imitated snoring from a few minutes of trials, not a real night.
 
 <table>
   <tr>
-    <th align="center">Północ</th>
-    <th align="center">Żar</th>
-    <th align="center">Las</th>
-    <th align="center">Czerń OLED</th>
-    <th align="center">Dzień</th>
+    <td align="center"><img src="docs/screens/noc-nasluch.png" width="230" alt="Night screen while listening"><br><sub>Night: listening in progress</sub></td>
+    <td align="center"><img src="docs/screens/noc-gotowosc.png" width="230" alt="Night screen, standby and checklist"><br><sub>Night: standby and checklist</sub></td>
+    <td align="center"><img src="docs/screens/raport.png" width="230" alt="Morning report"><br><sub>Report</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/themes/polnoc.svg" alt="Motyw Północ" width="190"></td>
-    <td><img src="docs/themes/zar.svg" alt="Motyw Żar" width="190"></td>
-    <td><img src="docs/themes/las.svg" alt="Motyw Las" width="190"></td>
-    <td><img src="docs/themes/oled.svg" alt="Motyw Czerń OLED" width="190"></td>
-    <td><img src="docs/themes/dzien.svg" alt="Motyw Dzień" width="190"></td>
+    <td align="center"><img src="docs/screens/raport-os-czasu.png" width="230" alt="Night timeline"><br><sub>Timeline and conclusions</sub></td>
+    <td align="center"><img src="docs/screens/nagrania.png" width="230" alt="List of snore recordings"><br><sub>Recordings</sub></td>
+    <td align="center"><img src="docs/screens/analiza.png" width="230" alt="Recording analysis"><br><sub>Analysis: rhythm, pauses, bands</sub></td>
   </tr>
   <tr>
-    <td valign="top">Granat i fiolet. Domyślny.</td>
-    <td valign="top">Ciepły brąz i róż, mało niebieskiego światła. Do sypialni.</td>
-    <td valign="top">Głęboka zieleń i szałwia.</td>
-    <td valign="top">Czysta czerń. Oszczędza baterię na ekranie OLED.</td>
-    <td valign="top">Jasny, papierowy. Do porannego raportu.</td>
+    <td align="center"><img src="docs/screens/analiza-model.png" width="230" alt="What the YAMNet model hears"><br><sub>Analysis: what YAMNet hears</sub></td>
+    <td align="center"><img src="docs/screens/ustawienia.png" width="230" alt="Automatic listening settings"><br><sub>Settings: automation</sub></td>
+    <td align="center"><img src="docs/screens/ustawienia-wyglad.png" width="230" alt="Theme picker"><br><sub>Settings: appearance</sub></td>
   </tr>
 </table>
 
-Podglądy powstają z tokenów w [`src/styles.css`](src/styles.css), więc zawsze odpowiadają prawdziwej palecie. Po zmianie kolorów odśwież je poleceniem:
+### Widget and live activity
+
+The 1×1 / 2×1 home-screen widget shows the current state: Listening, Standby, Checking (a nap candidate is waiting for confirmation) or Off. On Android 16+ an ongoing listening session is also a promoted notification, a chip with a timer in the status bar. The chip appears only once a nap has been confirmed by sound in the room, so a false alarm never shows it.
+
+<img src="docs/screens/widget-stany.png" width="460" alt="The widget in four states: Off, Standby, Checking, Listening">
+
+<img src="docs/screens/live-update-chip.png" width="360" alt="Live activity chip in the status bar">
+
+> The widget and chip screenshots come from an Android emulator (I did not take them on the phone because the lock screen and status bar show personal data). The look on a Poco may differ slightly.
+
+### App themes
+
+The same screen in six themes (the seventh, System, picks Light or Dark according to the phone). Material You takes its colours from the phone's wallpaper.
+
+<img src="docs/screens/motywy-noc.png" alt="Night screen in the themes: Dark, Light, Material You, Ember, Forest, OLED Black">
+
+<img src="docs/screens/motywy-raport.png" alt="Report in the themes: Dark, Light, Material You, Ember, Forest, OLED Black">
+
+## Features
+
+- Records snoring through the night in a foreground service and saves only short clips with events; audio is analysed on the device and never sent anywhere.
+- Two-stage detection: a cheap always-on energy gate, then the YAMNet classifier ("Snoring" class) only when the gate trips.
+- Automatic listening: standby with a night window, plus nap detection at any time outside the night, confirmed by sound; a Quick Settings tile starts a nap session manually.
+- Morning report with a combined timeline (sleep stages, snoring, SpO₂, heart rate) and conclusions, using sleep data read from Health Connect.
+- Recordings list with playback, filters and false-hit marking, and an on-device clip analysis (rhythm, pauses, frequency bands, what YAMNet hears).
+- 1×1 / 2×1 widget and, on Android 16+, a promoted live-activity notification.
+- Themes: System, Light, Dark, Material You, Ember (Żar), Forest (Las) and OLED Black.
+- Interactive web mockup of the app with 30 nights of test data.
+
+## Tech stack
+
+- **Android app (`android/`):** Kotlin, Jetpack Compose, Room, foreground service of type `microphone`, Health Connect, LiteRT (YAMNet). minSdk 26, compile/target SDK 37.
+- **Mockup (`src/`):** React 19, TanStack Start, Tailwind CSS 4, Recharts, Vite; Bun.
+- **Release:** GitHub Actions workflow that builds the signed APK on every `v*` tag.
+
+## Getting started
+
+Install the Android app from the [latest release](https://github.com/pi0trdotsys/Chrapak/releases/latest) (`chrapak-<version>.apk`).
+
+Build it yourself (JDK 17+ and the Android SDK, platform 37; create `android/local.properties` with `sdk.dir=<path to the SDK>`). The YAMNet model is not in the repository and the build fails without it:
+
+```sh
+cd android
+./scripts/fetch-yamnet.sh          # downloads app/src/main/assets/yamnet.tflite (checks SHA-256)
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
+```
+
+Signing, the release build and all other details are in [`android/README.md`](android/README.md). To run the mockup, see [Running the mockup](#running-the-mockup) below.
+
+## Project status
+
+Active.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Mockup themes
+
+> The previews below come from the web mockup. The Android app's themes are in the section above.
+
+You pick a theme in **Settings → Appearance** and the choice is remembered in the browser. Themes change only colours and corner radii; the screen layout is the same everywhere.
+
+<table>
+  <tr>
+    <th align="center">Midnight</th>
+    <th align="center">Ember</th>
+    <th align="center">Forest</th>
+    <th align="center">OLED Black</th>
+    <th align="center">Day</th>
+  </tr>
+  <tr>
+    <td><img src="docs/themes/polnoc.svg" alt="Midnight theme" width="190"></td>
+    <td><img src="docs/themes/zar.svg" alt="Ember theme" width="190"></td>
+    <td><img src="docs/themes/las.svg" alt="Forest theme" width="190"></td>
+    <td><img src="docs/themes/oled.svg" alt="OLED Black theme" width="190"></td>
+    <td><img src="docs/themes/dzien.svg" alt="Day theme" width="190"></td>
+  </tr>
+  <tr>
+    <td valign="top">Navy and violet. The default.</td>
+    <td valign="top">Warm brown and pink, little blue light. For the bedroom.</td>
+    <td valign="top">Deep green and sage.</td>
+    <td valign="top">Pure black. Saves battery on an OLED screen.</td>
+    <td valign="top">Light, paper-like. For the morning report.</td>
+  </tr>
+</table>
+
+The previews are generated from the tokens in [`src/styles.css`](src/styles.css), so they always match the real palette. After changing colours, refresh them with:
 
 ```sh
 node scripts/generate-theme-svgs.mjs
 ```
 
-## Ekrany makiety
+## Mockup screens
 
-- **Noc**: start i stop nasłuchu, harmonogram, lista kontrolna przed snem.
-- **Raport**: wynik chrapania, statystyki nocy i wspólna oś czasu (fazy snu, chrapanie, SpO₂, tętno) oraz wnioski.
-- **Zdarzenia**: klipy z chrapaniem z odtwarzaczem, filtrami i oznaczaniem fałszywych trafień.
-- **Trendy**: 7, 30 i 90 nocy oraz wpływ czynników (alkohol, późny posiłek, pozycja snu).
-- **Ustawienia**: motyw, źródła danych, czułość wykrywania, pamięć, zasilanie (Xiaomi/HyperOS) i prywatność.
+- **Night**: start and stop listening, schedule, a pre-sleep checklist.
+- **Report**: the snoring score, night statistics and a shared timeline (sleep stages, snoring, SpO₂, heart rate) with conclusions.
+- **Events**: snore clips with a player, filters and marking of false hits.
+- **Trends**: 7, 30 and 90 nights and the influence of factors (alcohol, a late meal, sleeping position).
+- **Settings**: theme, data sources, detection sensitivity, storage, power (Xiaomi/HyperOS) and privacy.
 
-Makieta używa 30 nocy danych testowych z [`src/data/mock.ts`](src/data/mock.ts). Typy w tym pliku (`SnoreEvent`, `SleepStage`, `VitalSample`, `Night`) są wzorem dla modelu danych aplikacji na Androida.
+The mockup uses 30 nights of test data from [`src/data/mock.ts`](src/data/mock.ts). The types in that file (`SnoreEvent`, `SleepStage`, `VitalSample`, `Night`) are the template for the Android app's data model.
 
-## Uruchomienie makiety
+## Running the mockup
 
-Potrzebujesz [Bun](https://bun.sh) (albo Node.js 20+).
+You need [Bun](https://bun.sh) (or Node.js 20+).
 
 ```sh
 bun install
-bun run dev      # serwer deweloperski
-bun run test     # testy
-bun run build    # build produkcyjny
+bun run dev      # dev server
+bun run test     # tests
+bun run build    # production build
 ```
 
-## Jak ma działać detekcja
+## How detection is meant to work
 
-Priorytetem jest minimalne zużycie energii, bo telefon nagrywa całą noc:
+The priority is minimal power use, because the phone records all night:
 
-1. **Tania bramka** działa cały czas: energia w paśmie 100–2000 Hz na krótkich ramkach (16 kHz, mono) z adaptacyjnym progiem względem poziomu ciszy w pokoju. Nie używa żadnego modelu.
-2. **Klasyfikator** (YAMNet, klasa „Snoring") budzi się tylko wtedy, gdy bramka przekroczy próg.
-3. Bufor kołowy w pamięci przechowuje kilka sekund dźwięku przed zdarzeniem. Na dysk trafiają wyłącznie klipy ze zdarzeniami, a nie cała noc.
+1. **A cheap gate** runs all the time: energy in the 100–2000 Hz band on short frames (16 kHz, mono) with an adaptive threshold relative to the room's silence level. It uses no model.
+2. **A classifier** (YAMNet, the "Snoring" class) wakes up only when the gate crosses the threshold.
+3. A circular buffer in memory holds a few seconds of audio from before the event. Only clips with events are written to disk, never the whole night.
 
-Szczegóły i stan prac: [`android/`](android/).
+Details and the state of the work: [`android/`](android/).
 
-## Prywatność
+## Privacy
 
-Dźwięk jest analizowany na urządzeniu i nie jest nigdzie wysyłany. Dane o śnie, saturacji i tętnie są odczytywane z Health Connect za zgodą użytkownika.
+Audio is analysed on the device and is not sent anywhere. Sleep, saturation and heart rate data are read from Health Connect with the user's consent.
 
-## Technologie
+## Built with
 
-- Makieta: React 19, TanStack Start, Tailwind CSS 4, Recharts, Vite.
-- Android: Kotlin, Jetpack Compose, Room, foreground service z typem `microphone`, Health Connect.
-
-Makieta została zbudowana w [Lovable](https://lovable.dev). Zmiany wypchnięte na połączoną gałąź synchronizują się z edytorem Lovable, dlatego nie przepisuj opublikowanej historii gita.
+The mockup was built in [Lovable](https://lovable.dev). Changes pushed to the connected branch sync with the Lovable editor, so do not rewrite published git history.
