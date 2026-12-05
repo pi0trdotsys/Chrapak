@@ -99,7 +99,7 @@ Aktywny.
 
 ## Licencja
 
-MIT — zobacz [LICENSE](LICENSE).
+MIT - zobacz [LICENSE](LICENSE).
 
 ## Motywy wyglądu (makieta)
 
