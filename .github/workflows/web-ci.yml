@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   web:
-    name: Test and build (web)
+    name: Lint, test and build (web)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,10 +25,6 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      # Informational for now: the codebase still has prettier formatting errors (run `bun run format`
-      # once, then remove continue-on-error to make this check blocking).
-      - name: Lint (informational)
-        run: bun run lint
-        continue-on-error: true
+      - run: bun run lint
       - run: bun run test
       - run: bun run build
