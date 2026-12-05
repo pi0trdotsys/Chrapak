@@ -45,7 +45,16 @@ function oklchToHex(value) {
     const c = Math.min(1, Math.max(0, x));
     return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
   };
-  return "#" + lin.map((x) => Math.round(gamma(x) * 255).toString(16).padStart(2, "0")).join("");
+  return (
+    "#" +
+    lin
+      .map((x) =>
+        Math.round(gamma(x) * 255)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+  );
 }
 
 // Deterministic pseudo-random so output is stable between runs.
@@ -56,20 +65,46 @@ function rng(seed) {
 
 function render(theme) {
   const t = Object.fromEntries(
-    Object.entries(tokensFor(theme.selector)).map(([k, v]) => [k, v.startsWith("oklch") ? oklchToHex(v) : v]),
+    Object.entries(tokensFor(theme.selector)).map(([k, v]) => [
+      k,
+      v.startsWith("oklch") ? oklchToHex(v) : v,
+    ]),
   );
   const W = 360;
   const H = 800;
   const rand = rng(7);
 
   // Timeline geometry
-  const tx = 36, tw = 288;
-  const stagesOrder = ["LIGHT", "DEEP", "LIGHT", "REM", "LIGHT", "DEEP", "LIGHT", "REM", "AWAKE", "LIGHT", "REM", "LIGHT", "REM"];
+  const tx = 36,
+    tw = 288;
+  const stagesOrder = [
+    "LIGHT",
+    "DEEP",
+    "LIGHT",
+    "REM",
+    "LIGHT",
+    "DEEP",
+    "LIGHT",
+    "REM",
+    "AWAKE",
+    "LIGHT",
+    "REM",
+    "LIGHT",
+    "REM",
+  ];
   const stageY = { AWAKE: 0, REM: 12, LIGHT: 24, DEEP: 36 };
-  const stageFill = { AWAKE: t["sleep-awake"], REM: t.primary, LIGHT: t["sleep-light"], DEEP: t["sleep-deep"] };
+  const stageFill = {
+    AWAKE: t["sleep-awake"],
+    REM: t.primary,
+    LIGHT: t["sleep-light"],
+    DEEP: t["sleep-deep"],
+  };
   const segW = tw / stagesOrder.length;
   const stageRects = stagesOrder
-    .map((s, i) => `<rect x="${(tx + i * segW).toFixed(1)}" y="${stageY[s]}" width="${(segW - 1).toFixed(1)}" height="9" rx="2" fill="${stageFill[s]}"/>`)
+    .map(
+      (s, i) =>
+        `<rect x="${(tx + i * segW).toFixed(1)}" y="${stageY[s]}" width="${(segW - 1).toFixed(1)}" height="9" rx="2" fill="${stageFill[s]}"/>`,
+    )
     .join("");
   const bars = Array.from({ length: 30 }, (_, i) => {
     const loud = rand() > 0.72;
@@ -82,9 +117,13 @@ function render(theme) {
     const y = dip ? 22 + rand() * 4 : 5 + rand() * 6;
     return `${(tx + (i / 48) * tw).toFixed(1)},${y.toFixed(1)}`;
   }).join(" ");
-  const hr = Array.from({ length: 49 }, (_, i) => `${(tx + (i / 48) * tw).toFixed(1)},${(8 + rand() * 18).toFixed(1)}`).join(" ");
+  const hr = Array.from(
+    { length: 49 },
+    (_, i) => `${(tx + (i / 48) * tw).toFixed(1)},${(8 + rand() * 18).toFixed(1)}`,
+  ).join(" ");
 
-  const card = (x, y, w, h, extra = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${t.card}" stroke="${t.border}" ${extra}/>`;
+  const card = (x, y, w, h, extra = "") =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${t.card}" stroke="${t.border}" ${extra}/>`;
   const stat = (x, y, label, value, unit, color) =>
     `${card(x, y, 144, 62)}<text x="${x + 14}" y="${y + 22}" font-size="10" fill="${t["muted-foreground"]}">${label}</text>` +
     `<text x="${x + 14}" y="${y + 50}" font-size="22" font-weight="500" fill="${color}">${value}<tspan font-size="11" fill="${t["muted-foreground"]}" dx="4">${unit}</tspan></text>`;
@@ -111,7 +150,10 @@ function render(theme) {
     ["light", t["sleep-light"]],
     ["awake", t["sleep-awake"]],
   ]
-    .map(([n, c], i) => `<g transform="translate(${28 + i * 41},0)"><circle cx="14" cy="14" r="13" fill="${c}" stroke="${t.border}"/></g>`)
+    .map(
+      ([n, c], i) =>
+        `<g transform="translate(${28 + i * 41},0)"><circle cx="14" cy="14" r="13" fill="${c}" stroke="${t.border}"/></g>`,
+    )
     .join("");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Manrope, -apple-system, 'Segoe UI', Roboto, sans-serif" role="img" aria-label="Motyw ${theme.name}: ekran porannego raportu">
