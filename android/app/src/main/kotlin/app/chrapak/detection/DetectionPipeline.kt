@@ -108,11 +108,13 @@ class DetectionPipeline(
 
     private var lastClassifyMs = 0L
     private var scoreMax = 0f
+    private var previousActive = false
 
     /**
-     * Set by the caller before each [feed]: someone is using this phone (screen on and unlocked).
-     * Sounds then come from the phone itself or from a person who is awake, e.g. scrolling videos,
-     * so an episode that overlaps such a moment is dropped and the model is not even run.
+     * Set by the caller before each [feed]: someone is using this phone (screen on and unlocked,
+     * media playing or a call). Sounds then come from the phone itself or from a person who is
+     * awake, e.g. scrolling videos, so an episode that overlaps such a moment is dropped and the
+     * model is not even run.
      */
     var phoneInUse: Boolean = false
     private var episodeTouchedUse = false
@@ -188,7 +190,13 @@ class DetectionPipeline(
         else if (wasOpen) appendToClip()
 
         if (segmenter.isOpen && phoneInUse) episodeTouchedUse = true
-        if (result.active && segmenter.isOpen && !phoneInUse) classifyIfDue(frameStartMs)
+        if (!phoneInUse) {
+            if (result.active && segmenter.isOpen) classifyIfDue(frameStartMs)
+            // The last active frame may fall between two cadence points: classify its tail once,
+            // so a short snore at the end of a burst is not lost.
+            else if (!result.active && previousActive && segmenter.isOpen) classifyTail(frameStartMs)
+        }
+        previousActive = result.active
         if (wasOpen && !segmenter.isOpen) close(segment)
     }
 
@@ -212,8 +220,18 @@ class DetectionPipeline(
     }
 
     private fun classifyIfDue(frameStartMs: Long) {
-        val c = classifier ?: return
         if (frameStartMs - lastClassifyMs < config.classifyEveryMs) return
+        classifyNow(frameStartMs)
+    }
+
+    /** One extra look at the end of an active stretch, whatever the cadence says. */
+    private fun classifyTail(frameStartMs: Long) {
+        if (frameStartMs - lastClassifyMs < config.gate.frameMs) return
+        classifyNow(frameStartMs)
+    }
+
+    private fun classifyNow(frameStartMs: Long) {
+        val c = classifier ?: return
         if (ring.size < c.windowSamples) return
         lastClassifyMs = frameStartMs
         val evidence = c.evidence(ring.latest(c.windowSamples))

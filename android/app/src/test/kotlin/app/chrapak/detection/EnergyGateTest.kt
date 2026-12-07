@@ -66,4 +66,11 @@ class EnergyGateTest {
         }
         assertEquals("floor should sit at the background level", lastLevel, gate.noiseFloorDb, 3f)
     }
+
+    @Test
+    fun `digital silence does not pull the floor below its minimum`() {
+        val gate = EnergyGate(config)
+        repeat(600) { gate.process(ShortArray(config.frameSamples)) } // ~19 s of exact zeros
+        assertEquals(config.minFloorDb, gate.noiseFloorDb, 0.001f)
+    }
 }

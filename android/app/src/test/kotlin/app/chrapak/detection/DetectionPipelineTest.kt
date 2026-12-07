@@ -168,6 +168,33 @@ class DetectionPipelineTest {
     }
 
     @Test
+    fun `a short snore at the end of a burst is still heard`() {
+        // Loud hiss keeps the gate open for 3 s, then a 0.3 s snore ends the burst between two
+        // classifier cadence points. Without the tail look it is never scored and the episode is lost.
+        val signal = TestSignals.concat(
+            TestSignals.silence(5.0),
+            TestSignals.hiss(3.0),
+            TestSignals.snore(0.3, amplitude = 12_000),
+            TestSignals.silence(7.0),
+        )
+        val events = mutableListOf<DetectedEvent>()
+        val pipeline = DetectionPipeline(DetectionConfig(), LoudTailClassifier(), startEpochMs = 0L) { events += it }
+        pipeline.feed(signal)
+        pipeline.finish()
+        assertEquals(1, events.size)
+        assertEquals(1f, events[0].confidence, 0f)
+    }
+
+    /** Hears only a window with at least 0.2 s of samples above 5000: the short snore, not the hiss. */
+    private class LoudTailClassifier : SnoreClassifier {
+        override val windowSamples = 15_600
+        override fun score(window: ShortArray): Float {
+            val loud = window.count { kotlin.math.abs(it.toInt()) > 5_000 }
+            return if (loud > 3_200) 1f else 0f
+        }
+    }
+
+    @Test
     fun `pre roll buffer wraps and returns the latest samples oldest first`() {
         val buffer = PreRollBuffer(5)
         buffer.write(shortArrayOf(1, 2, 3))

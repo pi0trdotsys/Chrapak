@@ -510,6 +510,7 @@ class ListeningService : Service() {
             var readErrors = 0
             val power = getSystemService(PowerManager::class.java)
             val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+            val audioManager = getSystemService(AudioManager::class.java)
             val phoneUse = PhoneUse()
             while (!stopRequested && isActive && !pastAutoStop() && !windowEnded()) {
                 val mic = record ?: run {
@@ -533,7 +534,17 @@ class ListeningService : Service() {
                 }
                 if (read == 0) continue // blocking read; zero only on a spurious wake-up
                 readErrors = 0
-                pipeline.phoneInUse = phoneUse.update(System.currentTimeMillis(), power.isInteractive, keyguard.isKeyguardLocked)
+                // Media playback and calls count as use even with the screen off: the microphone
+                // would otherwise record the phone's own speaker as if it were someone snoring.
+                val callActive = audioManager.mode == AudioManager.MODE_IN_CALL ||
+                    audioManager.mode == AudioManager.MODE_IN_COMMUNICATION
+                pipeline.phoneInUse = phoneUse.update(
+                    System.currentTimeMillis(),
+                    screenOn = power.isInteractive,
+                    locked = keyguard.isKeyguardLocked,
+                    mediaPlaying = audioManager.isMusicActive,
+                    callActive = callActive,
+                )
                 pipeline.feed(chunk, read)
                 if (startedByNap) probeNap(pipeline, classifier)
                 if (debuggable) {

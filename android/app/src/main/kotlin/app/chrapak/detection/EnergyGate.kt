@@ -36,6 +36,11 @@ data class GateConfig(
     val floorFallRate: Float = 0.2f,
     /** ...and a louder one very slowly, so a fan does not read as snoring but a snore does. */
     val floorRiseRate: Float = 0.0004f,
+    /**
+     * The floor never sinks below this. Digital silence (a muted or noise-suppressed microphone)
+     * would otherwise pull it to -180 dB, and every later rustle would look enormously loud.
+     */
+    val minFloorDb: Float = -100f,
 ) {
     val frameSamples: Int get() = sampleRate * frameMs / 1000
 }
@@ -76,6 +81,7 @@ class EnergyGate(private val config: GateConfig = GateConfig()) {
 
         if (frames <= config.warmupFrames) {
             floorDb = if (frames == 1) levelDb else floorDb + 0.1f * (levelDb - floorDb)
+            floorDb = floorDb.coerceAtLeast(config.minFloorDb)
             return GateResult(levelDb, active = false, lowBandRatio = ratio)
         }
 
@@ -83,7 +89,7 @@ class EnergyGate(private val config: GateConfig = GateConfig()) {
             levelDb > config.absoluteMinDb &&
             ratio >= config.minLowBandRatio
         val rate = if (levelDb < floorDb) config.floorFallRate else config.floorRiseRate
-        floorDb += rate * (levelDb - floorDb)
+        floorDb = (floorDb + rate * (levelDb - floorDb)).coerceAtLeast(config.minFloorDb)
         return GateResult(levelDb, active, ratio)
     }
 

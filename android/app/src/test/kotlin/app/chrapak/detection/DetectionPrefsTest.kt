@@ -15,13 +15,13 @@ class DetectionPrefsTest {
 
         val medium = configFor(Sensitivity.MEDIUM, null)
         assertEquals(8f, medium.gate.marginDb, 0f)
-        assertEquals(-70f, medium.gate.absoluteMinDb, 0f)
+        assertEquals(-74f, medium.gate.absoluteMinDb, 0f)
         assertEquals(1500L, medium.minActiveMs)
         assertEquals(3000L, medium.minEventMs)
 
         val high = configFor(Sensitivity.HIGH, null)
         assertEquals(5f, high.gate.marginDb, 0f)
-        assertEquals(-78f, high.gate.absoluteMinDb, 0f)
+        assertEquals(-80f, high.gate.absoluteMinDb, 0f)
         assertEquals(1000L, high.minActiveMs)
         assertEquals(2000L, high.minEventMs)
     }
@@ -32,8 +32,8 @@ class DetectionPrefsTest {
         assertEquals(-74f, configFor(Sensitivity.LOW, -80f).gate.absoluteMinDb, 0.01f)
         // A loud room (-65 dB) would mean -59 dB: higher than the preset, so the preset stays.
         assertEquals(-68f, configFor(Sensitivity.LOW, -65f).gate.absoluteMinDb, 0.01f)
-        // HIGH's -78 dB is already below -75 + 6 = -69, so it stays too.
-        assertEquals(-78f, configFor(Sensitivity.HIGH, -75f).gate.absoluteMinDb, 0.01f)
+        // HIGH's -80 dB is already below -75 + 6 = -69, so it stays too.
+        assertEquals(-80f, configFor(Sensitivity.HIGH, -75f).gate.absoluteMinDb, 0.01f)
         // A dead-silent room (-95 dB) lowers it only to the -80 dB limit.
         assertEquals(-80f, configFor(Sensitivity.MEDIUM, -95f).gate.absoluteMinDb, 0.01f)
         for (s in Sensitivity.entries) for (floor in listOf(-95f, -80f, -70f, -50f)) {
@@ -51,7 +51,7 @@ class DetectionPrefsTest {
     @Test
     fun `configFor returns correct values with calibratedFloor null`() {
         val cfg = configFor(Sensitivity.MEDIUM, null)
-        assertEquals(-70f, cfg.gate.absoluteMinDb, 0f)
+        assertEquals(-74f, cfg.gate.absoluteMinDb, 0f)
     }
 
     @Test

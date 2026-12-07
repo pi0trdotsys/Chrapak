@@ -5,8 +5,8 @@ import android.content.Context
 /** Sensitivity presets: how aggressively the gate detects activity. */
 enum class Sensitivity(val label: String, val marginDb: Float, val absoluteMinDb: Float, val minActiveMs: Long, val minEventMs: Long) {
     LOW("Niska", 10f, -68f, 2000L, 4000L),
-    MEDIUM("Średnia", 8f, -70f, 1500L, 3000L),
-    HIGH("Wysoka", 5f, -78f, 1000L, 2000L),
+    MEDIUM("Średnia", 8f, -74f, 1500L, 3000L),
+    HIGH("Wysoka", 5f, -80f, 1000L, 2000L),
 }
 
 /** Settings of the detection, kept in plain preferences. */

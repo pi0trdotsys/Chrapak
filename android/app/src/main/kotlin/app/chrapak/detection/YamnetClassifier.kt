@@ -5,6 +5,7 @@ import android.util.Log
 import org.tensorflow.lite.Interpreter
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.sqrt
 
 /**
  * Second detection stage: Google's YAMNet (AudioSet, 521 classes) through LiteRT. Takes 0.975 s of
@@ -57,7 +58,15 @@ class YamnetClassifier private constructor(
 
     private fun infer(window: ShortArray) {
         require(window.size == WINDOW_SAMPLES) { "YAMNet needs $WINDOW_SAMPLES samples, got ${window.size}" }
-        for (i in window.indices) flatInput[i] = window[i] / 32768f
+        var sumSquares = 0.0
+        for (i in window.indices) {
+            val x = window[i] / 32768f
+            flatInput[i] = x
+            sumSquares += x * x
+        }
+        // A quiet snore is still a snore: lift quiet windows into the range the model knows.
+        val gain = WindowGain.gainFor(sqrt(sumSquares / window.size).toFloat())
+        if (gain > 1f) for (i in flatInput.indices) flatInput[i] *= gain
         interpreter.run(if (inputRank == 1) flatInput else batchedInput, if (outputRank == 1) flatOutput else batchedOutput)
         if (logTopClasses) logTop()
     }
@@ -78,6 +87,9 @@ class YamnetClassifier private constructor(
             "Speech", "Conversation", "Narration, monologue", "Music", "Television", "Radio",
             "Typing", "Computer keyboard", "Walk, footsteps", "Cutlery, silverware",
             "Dishes, pots, and pans", "Door", "Telephone", "Vacuum cleaner", "Water tap, faucet",
+            // The phone's own noises while nobody is holding it: an alarm must not become a snore.
+            "Alarm", "Alarm clock", "Siren", "Smoke detector, smoke alarm", "Fire alarm",
+            "Ringtone", "Telephone bell ringing", "Buzzer", "Beep, bleep",
         )
         private const val TAG = "ChrapakYamnet"
 
