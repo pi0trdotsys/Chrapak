@@ -40,6 +40,16 @@ Każdy build (release i debug) podpisuje jeden klucz Chrapaka. Android nie zains
 
   Sekrety nie trafiają do forków ani do pull requestów z zewnątrz, a klucz jest kasowany z maszyny po buildzie.
 
+## Weryfikacja wydania
+
+Każde wydanie zbudowane przez workflow `android-release.yml` ma poświadczenie pochodzenia buildu (kto, z którego commita i workflow zbudował APK) oraz obok APK plik SBOM w formacie CycloneDX (`chrapak-X.Y.Z.sbom.cdx.json`, zależności z plików lock, bez zależności Gradle). Pobierz APK i sprawdź:
+
+```sh
+gh attestation verify chrapak-X.Y.Z.apk --repo pi0trdotsys/Chrapak
+```
+
+Poświadczenie powstaje tylko przy buildzie z tagu, nie przy ręcznym uruchomieniu. Podpisywanie się nie zmieniło. Pierwszy krok workflow sprawdza, czy oba sekrety wyżej są ustawione, i wymienia brakujące. Próba bez publikacji: zakładka Actions, „Android release”, „Run workflow”: sprawdza sekrety, buduje i podpisuje APK, zostawia go jako artefakt, niczego nie publikuje ani nie poświadcza.
+
 ## Jak działa detekcja
 
 Priorytetem jest mało energii, bo telefon pracuje całą noc.
