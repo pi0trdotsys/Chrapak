@@ -9,6 +9,7 @@
 [![License](https://img.shields.io/github/license/pi0trdotsys/Chrapak)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/pi0trdotsys/Chrapak)](https://github.com/pi0trdotsys/Chrapak/releases/latest)
 ![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/pi0trdotsys/Chrapak)](https://scorecard.dev/viewer/?uri=github.com/pi0trdotsys/Chrapak)
 
 An app that **records and analyses your snoring during sleep** and sets it against data from a ring and a band: sleep stages, blood oxygen saturation (SpO₂) and heart rate. Recordings stay on the phone.
 
