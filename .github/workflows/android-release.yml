@@ -10,6 +10,14 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  # Called by release-please.yml with the tag it has just created (a tag made with the
+  # default GITHUB_TOKEN does not start the tag-push trigger above).
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag to build and publish
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -17,11 +25,16 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # The tag being released: the called-with input, or the pushed tag; empty on a manual run.
+      TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
     defaults:
       run:
         working-directory: android
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.TAG && format('refs/tags/{0}', env.TAG) || github.ref }}
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -61,10 +74,9 @@ jobs:
         run: ./scripts/build-release.sh
 
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.apk --clobber

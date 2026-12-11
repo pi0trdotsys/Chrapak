@@ -93,6 +93,13 @@ cd android
 
 Podpis, build release i pozostałe szczegóły są w [`android/README.md`](android/README.md). Uruchomienie makiety: patrz [Uruchomienie makiety](#uruchomienie-makiety) niżej.
 
+## Współtworzenie
+
+Wersje, changelog i tagi wydań generuje [release-please](https://github.com/googleapis/release-please)
+z commitów w konwencji [Conventional Commits](https://www.conventionalcommits.org/). Tytuły commitów i PR
+piszemy jako `feat: ...` (wydanie minor), `fix: ...` (patch), `feat!: ...` (major) albo `docs:`, `ci:`,
+`chore:`, `test:` (bez wydania). Squash-merge używa tytułu PR, a format pilnuje check `PR title`.
+
 ## Status projektu
 
 Aktywny.
