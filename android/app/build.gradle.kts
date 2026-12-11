@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 20
-        versionName = "1.10.0"
+        versionName = "1.10.0" // x-release-please-version
     }
 
     // One key for every build, on every machine. Android refuses an update signed with a different
