@@ -93,6 +93,16 @@ cd android
 
 Podpis, build release i pozostałe szczegóły są w [`android/README.md`](android/README.md). Uruchomienie makiety: patrz [Uruchomienie makiety](#uruchomienie-makiety) niżej.
 
+## Zweryfikuj wydanie
+
+Wydania zbudowane po 1.10.0 mają poświadczenie pochodzenia buildu dla APK (kto, z którego commita i workflow je zbudował). Mając [GitHub CLI](https://cli.github.com/) w wersji 2.49.0 lub nowszej, pobierz APK i uruchom:
+
+```sh
+gh attestation verify chrapak-X.Y.Z.apk --repo pi0trdotsys/Chrapak
+```
+
+Sukces oznacza, że plik jest bajt w bajt tym, co zbudował workflow wydań tego repozytorium. SBOM w formacie CycloneDX obok (`chrapak-X.Y.Z.sbom.cdx.json`) jest zwykłym załącznikiem i nie ma poświadczenia. Szczegóły: [`android/README.md`](android/README.md).
+
 ## Współtworzenie
 
 Wersje, changelog i tagi wydań generuje [release-please](https://github.com/googleapis/release-please)
