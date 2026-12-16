@@ -33,6 +33,8 @@ data class DiagnosticClip(val file: String, val startMs: Long, val durationMs: L
 class NightDiagnostics {
     var listenedMs = 0L
     var phoneInUseMs = 0L
+    /** Time the microphone was unavailable and being reopened. */
+    var micDownMs = 0L
     var frames = 0L
     var activeFrames = 0L
     var counted = 0
@@ -99,6 +101,7 @@ class NightDiagnostics {
         fun line(k: String, v: Any?) { if (v != null) append(k).append('=').append(v).append('\n') }
         line("listenedMs", listenedMs)
         line("phoneInUseMs", phoneInUseMs)
+        line("micDownMs", micDownMs)
         inUseBy.forEach { (why, ms) -> line("inUse.$why", ms) }
         line("frames", frames)
         line("activeFrames", activeFrames)

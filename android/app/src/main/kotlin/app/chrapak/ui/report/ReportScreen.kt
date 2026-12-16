@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,8 @@ import app.chrapak.health.NightHealth
 import app.chrapak.report.NightReport
 import app.chrapak.report.NightStats
 import app.chrapak.ui.dateLabel
+import app.chrapak.data.isNap
+import app.chrapak.ui.plural
 import app.chrapak.ui.dbLabel
 import app.chrapak.ui.decimal
 import app.chrapak.ui.durationLabel
@@ -108,7 +111,7 @@ fun ReportScreen(
         if (current == null) {
             Text("Wczytywanie nocy…", color = Palette.mutedForeground)
         } else {
-            NightContent(repo, night, current, player, onOpenEvents, onChanged, onAnalyze)
+            NightContent(repo, night, current, player, onOpenEvents, onChanged, onAnalyze, canDelete = !inProgress)
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -150,9 +153,11 @@ private fun NightContent(
     onOpenEvents: (List<SnoreEventEntity>, NightHealth) -> Unit,
     onChanged: () -> Unit,
     onAnalyze: (SnoreEventEntity) -> Unit,
+    canDelete: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val stats = NightReport.stats(night, data.events)
+    var confirmDelete by remember(night.id) { mutableStateOf(false) }
     var selected by remember(night.id, data.events) { mutableStateOf<SnoreEventEntity?>(null) }
     val endMs = repo.endOf(night, data.events)
 
@@ -179,6 +184,33 @@ private fun NightContent(
     Insights(stats, data)
 
     DiagnosticsCard(repo, night, player)
+
+    if (canDelete) {
+        TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (night.isNap()) "Usuń tę drzemkę" else "Usuń tę noc", color = Palette.destructive)
+        }
+    }
+    if (confirmDelete) {
+        val what = if (night.isNap()) "drzemkę" else "noc"
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Usunąć $what?") },
+            text = {
+                Text(
+                    "${dateLabel(night.sleepStartMs)}, ${timeLabel(night.sleepStartMs)}: ${data.events.size} " +
+                        "${plural(data.events.size, "nagranie", "nagrania", "nagrań")} i diagnostyka zostaną usunięte z telefonu. Tej operacji nie można cofnąć.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    player.stop()
+                    scope.launch { repo.deleteNight(night); onChanged() }
+                }) { Text("Usuń", color = Palette.destructive) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Anuluj") } },
+        )
+    }
 
     selected?.let { event ->
         EventSheet(

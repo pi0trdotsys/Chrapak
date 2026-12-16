@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.chrapak.data.NightEntity
 import app.chrapak.data.NightRepository
+import app.chrapak.data.SessionEntry
+import app.chrapak.data.SessionLog
 import app.chrapak.detection.NightDiagnostics
 import app.chrapak.ui.durationLabel
 import app.chrapak.ui.events.ClipPlayer
@@ -41,6 +43,7 @@ import kotlin.math.roundToInt
 @Composable
 fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlayer) {
     val diag by produceState<NightDiagnostics.Parsed?>(null, night.id) { value = repo.diagnostics(night.id) }
+    val breaks by produceState(emptyList<SessionEntry>(), night.id, night.sleepEndMs) { value = repo.interruptions(night) }
     var open by remember(night.id) { mutableStateOf(false) }
     val d = diag ?: return
 
@@ -51,6 +54,12 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
                 TextButton(onClick = { open = !open }) { Text(if (open) "Zwiń" else "Pokaż") }
             }
             Text(verdict(d), style = MaterialTheme.typography.bodyMedium)
+            if (breaks.isNotEmpty()) {
+                Text("Przerwy w nasłuchu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                breaks.forEach { e ->
+                    Text("${timeLabel(e.atMs)} · ${breakLabel(e)}", color = Palette.amber, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (open) {
                 lines(d).forEach { (label, value) ->
                     Row(Modifier.fillMaxWidth()) {
@@ -83,6 +92,12 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
     }
 }
 
+private fun breakLabel(e: SessionEntry) = when (e.kind) {
+    SessionLog.START -> "nasłuch wznowiony (${e.detail})"
+    SessionLog.END -> "nasłuch zakończony: ${e.detail}"
+    else -> e.detail
+}
+
 private fun score(v: Float) = String.format(Locale.forLanguageTag("pl"), "%.2f", v)
 private fun db(v: Float?) = v?.let { "${it.roundToInt()} dBFS" } ?: "–"
 
@@ -113,6 +128,7 @@ internal fun lines(d: NightDiagnostics.Parsed): List<Pair<String, String>> {
     val bucketText = if (buckets.size == 6) listOf("0", "0,02", "0,05", "0,1", "0,3", "0,5").zip(buckets).joinToString(" · ") { (edge, n) -> "≥$edge: $n" } else "–"
     return buildList {
         add("Nasłuch" to durationLabel(d.long("listenedMs")))
+        if (d.long("micDownMs") > 0) add("Mikrofon niedostępny" to durationLabel(d.long("micDownMs")))
         add("Telefon w użyciu" to durationLabel(d.long("phoneInUseMs")) +
             d.inUseBy.entries.joinToString(prefix = if (d.inUseBy.isEmpty()) "" else " (", postfix = if (d.inUseBy.isEmpty()) "" else ")") { (why, ms) -> "$why ${durationLabel(ms)}" })
         add("Koniec" to (d.string("endReason") ?: "przerwany (system zamknął aplikację?)"))

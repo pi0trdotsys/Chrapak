@@ -36,6 +36,7 @@ import app.chrapak.data.isNap
 import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.data.SessionLog
 import app.chrapak.data.pruneUncertain
 import app.chrapak.detection.DetectedEvent
 import app.chrapak.detection.DetectionConfig
@@ -526,20 +527,37 @@ class ListeningService : Service() {
         }
         var lastDiagSaveMs = System.currentTimeMillis()
         saveDiagnostics()
+        SessionLog.append(filesDir, startMs, SessionLog.START, when { startedByNap -> "drzemka"; startedByWindow -> "okno"; else -> "ręcznie" })
 
         var record: AudioRecord? = null
         try {
             val chunk = ShortArray(sampleRate * READ_CHUNK_MS / 1000) // one read per chunk: fewer wake-ups, lower CPU
             var lastUiUpdate = 0L
             var readErrors = 0
+            var micDownSinceMs = 0L
             val power = getSystemService(PowerManager::class.java)
             val keyguard = getSystemService(android.app.KeyguardManager::class.java)
             val audioManager = getSystemService(AudioManager::class.java)
             val phoneUse = PhoneUse()
             while (!stopRequested && isActive && !pastAutoStop() && !windowEnded()) {
                 val mic = record ?: run {
-                    val (fresh, source) = createAudioRecord(sampleRate)
-                    fresh.startRecording()
+                    // Opening can fail while another app holds the microphone; keep trying with longer pauses.
+                    val opened = runCatching {
+                        createAudioRecord(sampleRate).also { (fresh, _) ->
+                            fresh.startRecording()
+                            check(fresh.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "nagrywanie nie ruszyło" }
+                        }
+                    }.onFailure { Log.w(TAG, "microphone open failed: ${it.message}") }.getOrNull()
+                    if (opened == null) {
+                        if (micDownSinceMs == 0L) {
+                            micDownSinceMs = System.currentTimeMillis()
+                            SessionLog.append(filesDir, micDownSinceMs, SessionLog.MIC_ERROR, "nie da się otworzyć mikrofonu")
+                        }
+                        if (System.currentTimeMillis() - micDownSinceMs > MIC_GIVE_UP_MS) error("Mikrofon niedostępny od ponad 30 minut.")
+                        delay(micRetryDelayMs(++readErrors))
+                        continue
+                    }
+                    val (fresh, source) = opened
                     Log.i(TAG, "microphone started: $source")
                     ListeningState.update { it.copy(micSource = source) }
                     diag.micSource = source
@@ -548,14 +566,25 @@ class ListeningService : Service() {
                 }
                 val read = mic.read(chunk, 0, chunk.size)
                 if (read < 0) {
-                    // The microphone can drop out (another app took it, audio server restarted): reopen it a few times.
+                    // The microphone can drop out (another app took it, the audio server restarted). The
+                    // night goes on: reopen it with growing pauses instead of ending the recording.
                     Log.w(TAG, "microphone read error $read, reopening")
                     runCatching { mic.stop() }
                     mic.release()
                     record = null
-                    if (++readErrors > MAX_READ_ERRORS) error("Mikrofon przestał działać (kod $read).")
-                    delay(READ_RETRY_DELAY_MS)
+                    if (micDownSinceMs == 0L) {
+                        micDownSinceMs = System.currentTimeMillis()
+                        SessionLog.append(filesDir, micDownSinceMs, SessionLog.MIC_ERROR, "błąd odczytu mikrofonu (kod $read)")
+                    }
+                    if (System.currentTimeMillis() - micDownSinceMs > MIC_GIVE_UP_MS) error("Mikrofon niedostępny od ponad 30 minut (kod $read).")
+                    delay(micRetryDelayMs(++readErrors))
                     continue
+                }
+                if (micDownSinceMs != 0L) {
+                    val down = System.currentTimeMillis() - micDownSinceMs
+                    diag.micDownMs += down
+                    SessionLog.append(filesDir, System.currentTimeMillis(), SessionLog.MIC_BACK, "mikrofon wrócił po ${down / 1000} s")
+                    micDownSinceMs = 0L
                 }
                 if (read == 0) continue // blocking read; zero only on a spurious wake-up
                 readErrors = 0
@@ -618,6 +647,7 @@ class ListeningService : Service() {
                     else -> "przerwany"
                 }
                 saveDiagnostics()
+                SessionLog.append(filesDir, System.currentTimeMillis(), SessionLog.END, "${diag.endReason} po ${diag.listenedMs / 60_000} min")
                 // One night of diagnostic clips is enough; a short test run does not use it up.
                 if (diagnosticNight && diag.listenedMs >= 30 * 60_000L) DetectionPrefs.setDiagnosticNight(this@ListeningService, false)
                 finishNight(db.nights(), db.events(), night, System.currentTimeMillis())
@@ -817,8 +847,11 @@ class ListeningService : Service() {
         private const val DIAGNOSTICS_SAVE_MS = 10 * 60_000L
         private const val MAX_DIAGNOSTIC_CLIPS = 40
         private const val DIAGNOSTIC_CLIP_MS = 20_000L
-        private const val MAX_READ_ERRORS = 5
-        private const val READ_RETRY_DELAY_MS = 500L
+        /** After this long without a working microphone the night is given up. */
+        private const val MIC_GIVE_UP_MS = 30 * 60_000L
+
+        /** 0.5 s, 1 s, 2 s... up to 30 s between attempts to get the microphone back. */
+        internal fun micRetryDelayMs(attempt: Int): Long = (500L shl (attempt - 1).coerceIn(0, 6)).coerceAtMost(30_000L)
         private const val WAKE_LOCK_TIMEOUT_MS = 12 * 60 * 60 * 1000L
 
         fun start(context: Context, maxMs: Long = 0L) {

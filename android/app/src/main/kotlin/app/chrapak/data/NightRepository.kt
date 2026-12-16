@@ -30,10 +30,29 @@ class NightRepository(
     /** Sleep, SpO2 and heart rate for an arbitrary window; the settings preview uses the last 24 hours. */
     suspend fun healthBetween(fromMs: Long, toMs: Long): NightHealth = health.readNight(fromMs, toMs)
 
+    /**
+     * Removes a whole night: its episodes, their clips, the diagnostics and the night itself.
+     * Nothing is kept, so the caller asks first.
+     */
+    suspend fun deleteNight(night: NightEntity) = withContext(Dispatchers.IO) {
+        db.events().forNight(night.id).forEach { e -> e.clipPath?.let { File(context.filesDir, it).delete() } }
+        File(context.filesDir, "clips/${night.id}").deleteRecursively()
+        File(context.filesDir, "diagnostics/${night.id}").deleteRecursively()
+        File(context.filesDir, "diagnostics/${night.id}.txt").delete()
+        db.events().deleteForNight(night.id)
+        db.nights().delete(night.id)
+    }
+
     /** What the detector saw during this night, or null for recordings made before diagnostics existed. */
     suspend fun diagnostics(nightId: String): app.chrapak.detection.NightDiagnostics.Parsed? = withContext(Dispatchers.IO) {
         File(context.filesDir, "diagnostics/$nightId.txt").takeIf { it.isFile }
             ?.let { app.chrapak.detection.NightDiagnostics.parse(it.readText()) }
+    }
+
+    /** Microphone failures, restarts and unexpected ends during this night, from the session log. */
+    suspend fun interruptions(night: NightEntity): List<SessionEntry> = withContext(Dispatchers.IO) {
+        val end = (night.sleepEndMs ?: System.currentTimeMillis()) + 2 * 60_000L
+        SessionLog.interruptions(SessionLog.read(context.filesDir), night.sleepStartMs, end)
     }
 
     /** A dropped sound kept for review in diagnostic mode. */

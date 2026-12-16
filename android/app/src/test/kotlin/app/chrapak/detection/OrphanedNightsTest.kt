@@ -32,6 +32,7 @@ class OrphanedNightsTest {
         override suspend fun setStarred(id: String, starred: Boolean) = error("not used")
         override suspend fun setFalsePositive(id: String, falsePositive: Boolean) = error("not used")
         override suspend fun delete(id: String) { rows.removeAll { it.id == id } }
+        override suspend fun deleteForNight(nightId: String) { rows.removeAll { it.nightId == nightId } }
         override suspend fun uncertainBefore(beforeMs: Long, belowConfidence: Float) =
             rows.filter { !it.starred && !it.falsePositive && it.confidence < belowConfidence && it.startMs < beforeMs }
     }
@@ -114,5 +115,17 @@ class OrphanedNightsTest {
         )
         pruneUncertain(events, java.io.File("/nonexistent"), now)
         assertEquals(listOf("new-uncertain", "old-kept", "old-snoring"), events.rows.map { it.id })
+    }
+
+    @Test
+    fun `an empty session under ten minutes is dropped, a longer one is kept`() = runBlocking {
+        val min = 60_000L
+        val short = NightEntity("short", 0, null)
+        val long = NightEntity("long", 0, null)
+        val nights = FakeNights(mutableListOf(short, long))
+        val events = FakeEvents(emptyList())
+        finishNight(nights, events, short, 9 * min)
+        finishNight(nights, events, long, 11 * min)
+        assertEquals(listOf("long"), nights.rows.map { it.id })
     }
 }
