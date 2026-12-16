@@ -75,7 +75,7 @@ Raport pokazuje to w karcie **„Diagnostyka nagrania”** z jednym zdaniem o na
 
 **Przerwy w nasłuchu.** Każdy start, koniec i błąd mikrofonu trafia do krótkiego dziennika `files/diagnostics/sessions.log` ([`SessionLog`](app/src/main/kotlin/app/chrapak/data/SessionLog.kt)), niezależnego od nocy. Karta diagnostyki pokazuje z niego przerwy danej nocy: błąd mikrofonu, powrót mikrofonu, nieoczekiwany koniec i wznowienie przez watchdoga. Gdy mikrofon przestaje działać (zabrała go inna aplikacja albo zrestartował się system audio), nasłuch nie kończy już nocy po kilku sekundach, tylko próbuje go odzyskać w tej samej sesji, z odstępami 0,5 s, 1 s, 2 s… do 30 s. Poddaje się dopiero po 30 minutach bez mikrofonu.
 
-**Tryb diagnostyczny** (Ustawienia → Czułość wykrywania) zapisuje przez jedną noc także odrzucone dźwięki: do 40 nagrań po 20 s, w pierwszej kolejności te, które model uznał za najbardziej podobne do chrapania. Można ich posłuchać w karcie diagnostyki. Po nocy dłuższej niż 30 min tryb sam się wyłącza.
+**Tryb diagnostyczny** (Ustawienia → Czułość wykrywania) zapisuje przez jedną noc także odrzucone dźwięki: do 40 nagrań po 20 s, w pierwszej kolejności te, które model uznał za najbardziej podobne do chrapania. Można ich posłuchać w karcie diagnostyki, która przy takich nagraniach rozwija się sama. Przy każdym nagraniu widać trzy klasy, które model słyszał najwyraźniej (np. „Oddech 62%, Cisza 20%”), a dla całej nocy zestawienie, co najczęściej było w odrzuconych dźwiękach. Po nocy dłuższej niż 30 min tryb sam się wyłącza, a rano przychodzi ciche powiadomienie „Noc diagnostyczna nagrana” z liczbą dźwięków do odsłuchania.
 
 ## Model YAMNet
 

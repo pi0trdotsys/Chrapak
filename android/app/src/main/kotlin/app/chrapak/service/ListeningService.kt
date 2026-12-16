@@ -649,7 +649,10 @@ class ListeningService : Service() {
                 saveDiagnostics()
                 SessionLog.append(filesDir, System.currentTimeMillis(), SessionLog.END, "${diag.endReason} po ${diag.listenedMs / 60_000} min")
                 // One night of diagnostic clips is enough; a short test run does not use it up.
-                if (diagnosticNight && diag.listenedMs >= 30 * 60_000L) DetectionPrefs.setDiagnosticNight(this@ListeningService, false)
+                if (diagnosticNight && diag.listenedMs >= 30 * 60_000L) {
+                    DetectionPrefs.setDiagnosticNight(this@ListeningService, false)
+                    SummaryNotifier.postDiagnosticReady(this@ListeningService, diag.clips.size, diag.dropped.values.sum())
+                }
                 finishNight(db.nights(), db.events(), night, System.currentTimeMillis())
                 if (db.nights().all().none { it.id == nightId }) {
                     // A trivial session was dropped: its diagnostics go with it.
@@ -677,7 +680,7 @@ class ListeningService : Service() {
         val samples = minOf(pcm.size, (sampleRate * DIAGNOSTIC_CLIP_MS / 1000).toInt())
         runCatching {
             WavWriter.write(File(dir, name), pcm.copyOf(samples), sampleRate)
-            diag.clips += DiagnosticClip(name, e.startMs, e.durationMs, e.snoring, e.awake, e.reason)
+            diag.clips += DiagnosticClip(name, e.startMs, e.durationMs, e.snoring, e.awake, e.reason, e.topClasses)
         }
     }
 

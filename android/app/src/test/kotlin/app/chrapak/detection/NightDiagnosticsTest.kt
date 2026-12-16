@@ -57,4 +57,21 @@ class NightDiagnosticsTest {
         }
         assertTrue(verdict(missed), verdict(missed).contains("poniżej progu"))
     }
+
+    @Test
+    fun `what the model heard in dropped sounds is counted and kept per clip`() {
+        val d = NightDiagnostics()
+        fun dropped(top: String) = JudgedEpisode(0, 5_000, -50f, 0.01f, 0f, 0f, 3, kept = false, counted = false,
+            reason = "model nie słyszy chrapania", topClasses = listOf(top to 0.6f, "Silence" to 0.2f))
+        d.onEpisode(dropped("Breathing"))
+        d.onEpisode(dropped("Breathing"))
+        d.onEpisode(dropped("Mechanical fan"))
+        d.clips += DiagnosticClip("1.wav", 1, 5_000, 0.01f, 0f, "model nie słyszy chrapania", listOf("Breathing" to 0.6f, "Snoring" to 0.05f))
+        val p = NightDiagnostics.parse(d.toText())
+        assertEquals(mapOf("Breathing" to 2, "Mechanical fan" to 1), p.droppedHeard)
+        assertEquals(listOf("Breathing" to 0.6f, "Snoring" to 0.05f), p.clips.single().topClasses)
+        // A clip line written before classes were kept still loads.
+        val old = NightDiagnostics.parse("clip=2.wav|2|5000|0.1|0.0|niepewne\n")
+        assertEquals(emptyList<Pair<String, Float>>(), old.clips.single().topClasses)
+    }
 }

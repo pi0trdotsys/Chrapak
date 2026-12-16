@@ -20,10 +20,20 @@ data class JudgedEpisode(
     val reason: String,
     /** Audio of a dropped episode, only when the night keeps it for review; otherwise null. */
     val pcm: ShortArray? = null,
+    /** What the model heard most, best first, with the best probability over the episode. */
+    val topClasses: List<Pair<String, Float>> = emptyList(),
 )
 
 /** A dropped episode whose audio was kept for review in diagnostic mode. */
-data class DiagnosticClip(val file: String, val startMs: Long, val durationMs: Long, val snoring: Float, val awake: Float, val reason: String)
+data class DiagnosticClip(
+    val file: String,
+    val startMs: Long,
+    val durationMs: Long,
+    val snoring: Float,
+    val awake: Float,
+    val reason: String,
+    val topClasses: List<Pair<String, Float>> = emptyList(),
+)
 
 /**
  * What happened during one recording, in numbers: how long it listened, how often the gate opened,
@@ -41,6 +51,8 @@ class NightDiagnostics {
     var uncertain = 0
     var tooShort = 0
     val dropped = sortedMapOf<String, Int>()
+    /** The class the model heard most in each dropped episode, counted: what the dropped sounds were. */
+    val droppedHeard = sortedMapOf<String, Int>()
     var bestDroppedSnoring = 0f
     var bestDroppedAtMs = 0L
 
@@ -85,6 +97,7 @@ class NightDiagnostics {
             e.kept -> uncertain++
             else -> {
                 dropped.merge(e.reason, 1, Int::plus)
+                e.topClasses.firstOrNull()?.let { droppedHeard.merge(it.first, 1, Int::plus) }
                 if (e.snoring > bestDroppedSnoring) {
                     bestDroppedSnoring = e.snoring
                     bestDroppedAtMs = e.startMs
@@ -109,6 +122,7 @@ class NightDiagnostics {
         line("uncertain", uncertain)
         line("tooShort", tooShort)
         dropped.forEach { (reason, n) -> line("dropped.$reason", n) }
+        droppedHeard.forEach { (label, n) -> line("heard.$label", n) }
         line("bestDroppedSnoring", bestDroppedSnoring)
         line("bestDroppedAtMs", bestDroppedAtMs)
         line("scoreBuckets", scoreBuckets.joinToString(","))
@@ -118,7 +132,10 @@ class NightDiagnostics {
         line("classifierLoaded", classifierLoaded)
         line("thresholdDb", thresholdDb)
         line("endReason", endReason)
-        clips.forEach { line("clip", listOf(it.file, it.startMs, it.durationMs, it.snoring, it.awake, it.reason).joinToString("|")) }
+        clips.forEach { c ->
+            val top = c.topClasses.joinToString(";") { (label, p) -> "$label:$p" }
+            line("clip", listOf(c.file, c.startMs, c.durationMs, c.snoring, c.awake, c.reason, top).joinToString("|"))
+        }
     }
 
     /** Keeps every other sample: percentiles stay right, memory stays small over a long night. */
@@ -145,6 +162,7 @@ class NightDiagnostics {
             val values = mutableMapOf<String, String>()
             val dropped = sortedMapOf<String, Int>()
             val inUse = sortedMapOf<String, Long>()
+            val heard = sortedMapOf<String, Int>()
             val clips = mutableListOf<DiagnosticClip>()
             for (raw in text.lineSequence()) {
                 val i = raw.indexOf('=')
@@ -154,18 +172,29 @@ class NightDiagnostics {
                 when {
                     key.startsWith("dropped.") -> value.toIntOrNull()?.let { dropped[key.removePrefix("dropped.")] = it }
                     key.startsWith("inUse.") -> value.toLongOrNull()?.let { inUse[key.removePrefix("inUse.")] = it }
-                    key == "clip" -> value.split('|').takeIf { it.size == 6 }?.let { p ->
-                        clips += DiagnosticClip(p[0], p[1].toLong(), p[2].toLong(), p[3].toFloat(), p[4].toFloat(), p[5])
+                    key.startsWith("heard.") -> value.toIntOrNull()?.let { heard[key.removePrefix("heard.")] = it }
+                    key == "clip" -> value.split('|').takeIf { it.size >= 6 }?.let { p ->
+                        val top = p.getOrNull(6).orEmpty().split(';').mapNotNull { item ->
+                            val i2 = item.lastIndexOf(':')
+                            if (i2 <= 0) null else item.substring(0, i2) to (item.substring(i2 + 1).toFloatOrNull() ?: return@mapNotNull null)
+                        }
+                        clips += DiagnosticClip(p[0], p[1].toLong(), p[2].toLong(), p[3].toFloat(), p[4].toFloat(), p[5], top)
                     }
                     else -> values[key] = value
                 }
             }
-            return Parsed(values, dropped, clips, inUse)
+            return Parsed(values, dropped, clips, inUse, heard)
         }
     }
 
     /** A saved diagnostics file, for the report. */
-    class Parsed(private val values: Map<String, String>, val dropped: Map<String, Int>, val clips: List<DiagnosticClip>, val inUseBy: Map<String, Long> = emptyMap()) {
+    class Parsed(
+        private val values: Map<String, String>,
+        val dropped: Map<String, Int>,
+        val clips: List<DiagnosticClip>,
+        val inUseBy: Map<String, Long> = emptyMap(),
+        val droppedHeard: Map<String, Int> = emptyMap(),
+    ) {
         fun long(key: String) = values[key]?.toLongOrNull() ?: 0L
         fun int(key: String) = values[key]?.toIntOrNull() ?: 0
         fun float(key: String) = values[key]?.toFloatOrNull()

@@ -27,6 +27,7 @@ import app.chrapak.data.NightRepository
 import app.chrapak.data.SessionEntry
 import app.chrapak.data.SessionLog
 import app.chrapak.detection.NightDiagnostics
+import app.chrapak.ui.classNamePl
 import app.chrapak.ui.durationLabel
 import app.chrapak.ui.events.ClipPlayer
 import app.chrapak.ui.plural
@@ -44,8 +45,9 @@ import kotlin.math.roundToInt
 fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlayer) {
     val diag by produceState<NightDiagnostics.Parsed?>(null, night.id) { value = repo.diagnostics(night.id) }
     val breaks by produceState(emptyList<SessionEntry>(), night.id, night.sleepEndMs) { value = repo.interruptions(night) }
-    var open by remember(night.id) { mutableStateOf(false) }
     val d = diag ?: return
+    // A night with clips to listen to opens straight away: that is what the morning check is for.
+    var open by remember(night.id, d.clips.size) { mutableStateOf(d.clips.isNotEmpty()) }
 
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -80,6 +82,13 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
                             Column(Modifier.weight(1f)) {
                                 Text("${timeLabel(clip.startMs)} · ${durationLabel(clip.durationMs)}", style = MaterialTheme.typography.bodyMedium)
                                 Text("${clip.reason} · chrapanie ${score(clip.snoring)} · mowa/TV ${score(clip.awake)}", color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
+                                if (clip.topClasses.isNotEmpty()) {
+                                    Text(
+                                        "Model słyszał: " + clip.topClasses.joinToString(", ") { (label, p) -> "${classNamePl(label)} ${(p * 100).roundToInt()}%" },
+                                        color = Palette.mutedForeground,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                             }
                         }
                         if (player.playingId == id) {
@@ -142,6 +151,10 @@ internal fun lines(d: NightDiagnostics.Parsed): List<Pair<String, String>> {
         add("Niepewne" to "${d.int("uncertain")}")
         d.dropped.forEach { (reason, n) -> add("Odrzucone: $reason" to "$n") }
         add("Za krótkie" to "${d.int("tooShort")}")
+        if (d.droppedHeard.isNotEmpty()) {
+            val heard = d.droppedHeard.entries.sortedByDescending { it.value }.take(6)
+            add("Co słyszał model w odrzuconych" to heard.joinToString(", ") { (label, n) -> "${classNamePl(label)} $n" })
+        }
         val best = d.float("bestDroppedSnoring") ?: 0f
         if (best > 0f) add("Najwyższa ocena wśród odrzuconych" to "${score(best)} o ${timeLabel(d.long("bestDroppedAtMs"))}")
         add("Oceny chrapania" to bucketText)

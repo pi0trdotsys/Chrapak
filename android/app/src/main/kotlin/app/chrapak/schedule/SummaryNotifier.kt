@@ -101,4 +101,35 @@ object SummaryNotifier {
         }
         manager.notify(NOTIFICATION_ID, builder.build())
     }
+
+    private const val DIAGNOSTIC_NOTIFICATION_ID = 6
+
+    fun diagnosticText(clips: Int, dropped: Int): String =
+        if (clips > 0) "Posłuchaj ${clips} ${plural(clips, "odrzuconego dźwięku", "odrzuconych dźwięków", "odrzuconych dźwięków")} w Raporcie i sprawdź, czy któryś to chrapanie."
+        else if (dropped > 0) "Model odrzucił ${dropped} ${plural(dropped, "dźwięk", "dźwięki", "dźwięków")}. Szczegóły są w karcie diagnostyki w Raporcie."
+        else "Przez całą noc próg nie złapał żadnego dźwięku. Szczegóły są w karcie diagnostyki w Raporcie."
+
+    /** After a night in diagnostic mode: a nudge to listen to what was dropped, while it is fresh. */
+    fun postDiagnosticReady(context: Context, clips: Int, dropped: Int) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Podsumowanie nocy", NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(
+            context,
+            3,
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_REPORT, true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val body = diagnosticText(clips, dropped)
+        manager.notify(
+            DIAGNOSTIC_NOTIFICATION_ID,
+            Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_chrapak)
+                .setContentTitle("Noc diagnostyczna nagrana")
+                .setContentText(body)
+                .setStyle(Notification.BigTextStyle().bigText(body))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build(),
+        )
+    }
 }

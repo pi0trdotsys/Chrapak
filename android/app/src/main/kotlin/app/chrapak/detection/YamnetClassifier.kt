@@ -71,6 +71,9 @@ class YamnetClassifier private constructor(
         if (logTopClasses) logTop()
     }
 
+    override val lastTopClasses: List<Pair<String, Float>>
+        get() = flatOutput.indices.sortedByDescending { flatOutput[it] }.take(TOP_CLASSES).map { labels[it] to flatOutput[it] }
+
     private fun logTop() {
         val top = flatOutput.indices.sortedByDescending { flatOutput[it] }.take(3)
         Log.d(TAG, top.joinToString("  ") { "%s=%.2f".format(labels[it], flatOutput[it]) } + "  snoring=%.2f".format(flatOutput[snoringIndex]))

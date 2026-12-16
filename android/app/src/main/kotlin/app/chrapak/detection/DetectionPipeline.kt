@@ -22,10 +22,16 @@ interface SnoreClassifier {
      * television, music) that rule an episode out. The default only knows snoring.
      */
     fun evidence(window: ShortArray): NapEvidence = NapEvidence(awake = 0f, snoring = score(window), breathing = 0f)
+
+    /** The most likely classes of the last window, best first; empty when the classifier cannot say. */
+    val lastTopClasses: List<Pair<String, Float>> get() = emptyList()
 }
 
 /** Probabilities (0..1) from one window of audio, as far as the nap decision needs them. */
 data class NapEvidence(val awake: Float, val snoring: Float, val breathing: Float)
+
+/** How many classes per episode the diagnostics keep. */
+const val TOP_CLASSES = 3
 
 /** Confidence reported for events accepted by the gate alone, when no classifier is installed. */
 const val GATE_ONLY_CONFIDENCE = 0.5f
@@ -134,6 +140,8 @@ class DetectionPipeline(
     var lastDropReason: String? = null
         private set
     private var awakeMax = 0f
+    /** Best probability per class over the episode's windows, for the diagnostics. */
+    private val classMax = HashMap<String, Float>()
     private var scoreCount = 0
 
     private var diagPeak = Float.NEGATIVE_INFINITY
@@ -217,6 +225,7 @@ class DetectionPipeline(
         lastClassifyMs = frameEndMs
         scoreMax = 0f
         awakeMax = 0f
+        classMax.clear()
         scoreCount = 0
         episodeTouchedUse = phoneInUse
     }
@@ -248,6 +257,7 @@ class DetectionPipeline(
         scoreCount++
         if (evidence.snoring > scoreMax) scoreMax = evidence.snoring
         if (evidence.awake > awakeMax) awakeMax = evidence.awake
+        for ((label, p) in c.lastTopClasses) if (p > (classMax[label] ?: 0f)) classMax[label] = p
     }
 
     private fun close(segment: SnoreSegment?) {
@@ -271,6 +281,7 @@ class DetectionPipeline(
                     counted = verdict.keep && verdict.confidence >= DetectionConfig.MIN_CONFIDENCE,
                     reason = verdict.reason,
                     pcm = if (!verdict.keep && keepDroppedAudio) clip.copyOf(clipSize) else null,
+                    topClasses = classMax.entries.sortedByDescending { it.value }.take(TOP_CLASSES).map { it.key to it.value },
                 ),
             )
             if (verdict.keep) {
