@@ -67,6 +67,14 @@ Priorytetem jest mało energii, bo telefon pracuje całą noc.
 
 Serwis ([`ListeningService.kt`](app/src/main/kotlin/app/chrapak/service/ListeningService.kt)) czyta mikrofon po 0,5 s, wybiera źródło `UNPROCESSED` (bez automatycznej regulacji głośności), jeśli telefon je wspiera, a zapis klipów i bazy robi na osobnej korutynie, żeby dysk nie opóźniał odczytu.
 
+### Diagnostyka nocy
+
+Pusty raport nie mówi, czy w pokoju było cicho, czy detektor wyrzucił chrapanie. Dlatego każde nagranie zapisuje obok klipów plik `files/diagnostics/<noc>.txt` ([`NightDiagnostics`](app/src/main/kotlin/app/chrapak/detection/NightDiagnostics.kt)), zapisywany co 10 minut i na końcu. Zawiera: jak długo słuchał, ile czasu telefon był w użyciu (z podziałem na ekran, odtwarzanie i rozmowę), mikrofon, czy model się wczytał, próg, szum pokoju (mediana) i głośne chwile (90. percentyl), jak często otwierał się próg, ile epizodów policzono, ile było niepewnych, ile odrzucono i z jakiego powodu, najwyższą ocenę chrapania wśród odrzuconych, rozkład ocen oraz dlaczego nasłuch się skończył.
+
+Raport pokazuje to w karcie **„Diagnostyka nagrania”** z jednym zdaniem o najbardziej prawdopodobnej przyczynie, np. „Próg prawie się nie otwierał” albo „Model słyszał coś podobnego do chrapania, ale poniżej progu”.
+
+**Tryb diagnostyczny** (Ustawienia → Czułość wykrywania) zapisuje przez jedną noc także odrzucone dźwięki: do 40 nagrań po 20 s, w pierwszej kolejności te, które model uznał za najbardziej podobne do chrapania. Można ich posłuchać w karcie diagnostyki. Po nocy dłuższej niż 30 min tryb sam się wyłącza.
+
 ## Model YAMNet
 
 Plik modelu (4 MB, Apache 2.0) nie jest w repozytorium. Pobierz go skryptem, który weryfikuje sumę SHA-256:

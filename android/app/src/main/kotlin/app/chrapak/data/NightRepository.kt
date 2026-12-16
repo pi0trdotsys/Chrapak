@@ -30,6 +30,16 @@ class NightRepository(
     /** Sleep, SpO2 and heart rate for an arbitrary window; the settings preview uses the last 24 hours. */
     suspend fun healthBetween(fromMs: Long, toMs: Long): NightHealth = health.readNight(fromMs, toMs)
 
+    /** What the detector saw during this night, or null for recordings made before diagnostics existed. */
+    suspend fun diagnostics(nightId: String): app.chrapak.detection.NightDiagnostics.Parsed? = withContext(Dispatchers.IO) {
+        File(context.filesDir, "diagnostics/$nightId.txt").takeIf { it.isFile }
+            ?.let { app.chrapak.detection.NightDiagnostics.parse(it.readText()) }
+    }
+
+    /** A dropped sound kept for review in diagnostic mode. */
+    fun diagnosticClip(nightId: String, name: String): File? =
+        File(context.filesDir, "diagnostics/$nightId/$name").takeIf { it.isFile }
+
     fun clipFile(event: SnoreEventEntity): File? =
         event.clipPath?.let { File(context.filesDir, it) }?.takeIf { it.exists() }
 

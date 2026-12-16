@@ -119,6 +119,15 @@ class DetectionPipeline(
     var phoneInUse: Boolean = false
     private var episodeTouchedUse = false
 
+    /** Every episode the gate closed, kept or dropped, with the decision. For the night's diagnostics. */
+    var onJudged: ((JudgedEpisode) -> Unit)? = null
+
+    /** A burst the gate opened that was too short or too sparse to be an episode. */
+    var onTooShort: (() -> Unit)? = null
+
+    /** Hand the audio of dropped episodes to [onJudged] too, for a night in diagnostic mode. */
+    var keepDroppedAudio = false
+
     /** Episodes the gate caught but the model ruled out; nothing of them is saved. For diagnostics. */
     var droppedEpisodes = 0
         private set
@@ -249,6 +258,21 @@ class DetectionPipeline(
                 awake = awakeMax,
                 rhythm = segment.rhythm.score,
             )
+            onJudged?.invoke(
+                JudgedEpisode(
+                    startMs = segment.startMs,
+                    durationMs = segment.durationMs,
+                    peakDb = segment.peakDb,
+                    snoring = if (scoreCount == 0) 0f else scoreMax,
+                    awake = awakeMax,
+                    rhythm = segment.rhythm.score,
+                    windows = scoreCount,
+                    kept = verdict.keep,
+                    counted = verdict.keep && verdict.confidence >= DetectionConfig.MIN_CONFIDENCE,
+                    reason = verdict.reason,
+                    pcm = if (!verdict.keep && keepDroppedAudio) clip.copyOf(clipSize) else null,
+                ),
+            )
             if (verdict.keep) {
                 onEvent(
                     DetectedEvent(
@@ -267,6 +291,8 @@ class DetectionPipeline(
                 droppedEpisodes++
                 lastDropReason = verdict.reason
             }
+        } else {
+            onTooShort?.invoke()
         }
         clip = ShortArray(0)
         clipSize = 0

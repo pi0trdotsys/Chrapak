@@ -42,6 +42,9 @@ import app.chrapak.detection.DetectionConfig
 import app.chrapak.detection.DetectionPipeline
 import app.chrapak.detection.DetectionPrefs
 import app.chrapak.detection.RoomCalibrator
+import app.chrapak.detection.DiagnosticClip
+import app.chrapak.detection.JudgedEpisode
+import app.chrapak.detection.NightDiagnostics
 import app.chrapak.detection.PhoneUse
 import app.chrapak.detection.SnoreClassifier
 import app.chrapak.detection.UncertainBudget
@@ -503,6 +506,27 @@ class ListeningService : Service() {
             events.trySend(event)
         }
 
+        // What the night looked like to the detector, saved next to the clips; see NightDiagnostics.
+        val diag = NightDiagnostics().apply {
+            classifierLoaded = classifier != null
+            thresholdDb = config.gate.absoluteMinDb
+        }
+        val diagFile = File(filesDir, "diagnostics/$nightId.txt")
+        val diagClips = File(filesDir, "diagnostics/$nightId")
+        val diagnosticNight = DetectionPrefs.diagnosticNight(this@ListeningService)
+        fun saveDiagnostics() = runCatching {
+            diagFile.parentFile?.mkdirs()
+            diagFile.writeText(diag.toText())
+        }
+        pipeline.keepDroppedAudio = diagnosticNight
+        pipeline.onTooShort = { diag.onTooShort() }
+        pipeline.onJudged = { e ->
+            diag.onEpisode(e)
+            e.pcm?.let { pcm -> keepDiagnosticClip(diag, diagClips, e, pcm, sampleRate) }
+        }
+        var lastDiagSaveMs = System.currentTimeMillis()
+        saveDiagnostics()
+
         var record: AudioRecord? = null
         try {
             val chunk = ShortArray(sampleRate * READ_CHUNK_MS / 1000) // one read per chunk: fewer wake-ups, lower CPU
@@ -518,6 +542,7 @@ class ListeningService : Service() {
                     fresh.startRecording()
                     Log.i(TAG, "microphone started: $source")
                     ListeningState.update { it.copy(micSource = source) }
+                    diag.micSource = source
                     record = fresh
                     fresh
                 }
@@ -547,8 +572,13 @@ class ListeningService : Service() {
                 )
                 pipeline.feed(chunk, read)
                 if (startedByNap) probeNap(pipeline, classifier)
+                val d = pipeline.takeDiagnostics()
+                diag.onChunk(read * 1000L / sampleRate, pipeline.phoneInUse, d, phoneUse.reason)
+                if (System.currentTimeMillis() - lastDiagSaveMs >= DIAGNOSTICS_SAVE_MS) {
+                    lastDiagSaveMs = System.currentTimeMillis()
+                    saveDiagnostics()
+                }
                 if (debuggable) {
-                    val d = pipeline.takeDiagnostics()
                     Log.d(
                         TAG,
                         "peak=%.1f dB ratio=%.2f active=%d/%d floor=%.1f dB".format(
@@ -567,6 +597,9 @@ class ListeningService : Service() {
                     StatusWidget.refresh(applicationContext)
                 }
             }
+        } catch (e: Exception) {
+            diag.endReason = "błąd: ${e.message ?: e.javaClass.simpleName}"
+            throw e
         } finally {
             record?.let {
                 runCatching { it.stop() }
@@ -578,10 +611,43 @@ class ListeningService : Service() {
                 Log.i(TAG, "episodes ruled out by the model: ${pipeline.droppedEpisodes}")
                 events.close()
                 writer.join()
+                if (diag.endReason == null) diag.endReason = when {
+                    stopRequested -> "zatrzymany"
+                    windowEnded() -> "koniec okna"
+                    pastAutoStop() -> "limit czasu"
+                    else -> "przerwany"
+                }
+                saveDiagnostics()
+                // One night of diagnostic clips is enough; a short test run does not use it up.
+                if (diagnosticNight && diag.listenedMs >= 30 * 60_000L) DetectionPrefs.setDiagnosticNight(this@ListeningService, false)
                 finishNight(db.nights(), db.events(), night, System.currentTimeMillis())
+                if (db.nights().all().none { it.id == nightId }) {
+                    // A trivial session was dropped: its diagnostics go with it.
+                    diagFile.delete()
+                    diagClips.deleteRecursively()
+                }
                 postSummary(db, night)
                 runCatching { pruneUncertain(db.events(), filesDir, System.currentTimeMillis()) }
             }
+        }
+    }
+
+    /**
+     * Keeps a dropped episode's audio for review, at most [MAX_DIAGNOSTIC_CLIPS] a night, preferring
+     * the ones the model thought most like snoring. Each clip is cut to [DIAGNOSTIC_CLIP_MS].
+     */
+    private fun keepDiagnosticClip(diag: NightDiagnostics, dir: File, e: JudgedEpisode, pcm: ShortArray, sampleRate: Int) {
+        if (diag.clips.size >= MAX_DIAGNOSTIC_CLIPS) {
+            val weakest = diag.clips.minBy { it.snoring }
+            if (weakest.snoring >= e.snoring) return
+            File(dir, weakest.file).delete()
+            diag.clips.remove(weakest)
+        }
+        val name = "${e.startMs}.wav"
+        val samples = minOf(pcm.size, (sampleRate * DIAGNOSTIC_CLIP_MS / 1000).toInt())
+        runCatching {
+            WavWriter.write(File(dir, name), pcm.copyOf(samples), sampleRate)
+            diag.clips += DiagnosticClip(name, e.startMs, e.durationMs, e.snoring, e.awake, e.reason)
         }
     }
 
@@ -748,6 +814,9 @@ class ListeningService : Service() {
         private const val UI_UPDATE_MS = 1_000L
         private const val NOTIFICATION_REFRESH_MS = 60_000L
         private const val READ_CHUNK_MS = 500
+        private const val DIAGNOSTICS_SAVE_MS = 10 * 60_000L
+        private const val MAX_DIAGNOSTIC_CLIPS = 40
+        private const val DIAGNOSTIC_CLIP_MS = 20_000L
         private const val MAX_READ_ERRORS = 5
         private const val READ_RETRY_DELAY_MS = 500L
         private const val WAKE_LOCK_TIMEOUT_MS = 12 * 60 * 60 * 1000L

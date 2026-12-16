@@ -34,6 +34,17 @@ object DetectionPrefs {
     fun clearCalibratedFloor(context: Context) =
         prefs(context).edit().remove(CALIBRATED_FLOOR).apply()
 
+    /**
+     * Diagnostic mode for the next recording: dropped sounds keep a short clip each, to be
+     * listened to in the report. Switches itself off after one night.
+     */
+    fun diagnosticNight(context: Context): Boolean = prefs(context).getBoolean(DIAGNOSTIC_NIGHT, false)
+
+    fun setDiagnosticNight(context: Context, on: Boolean) =
+        prefs(context).edit().putBoolean(DIAGNOSTIC_NIGHT, on).apply()
+
+    private const val DIAGNOSTIC_NIGHT = "diagnostic_night"
+
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 }

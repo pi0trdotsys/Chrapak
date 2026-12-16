@@ -30,10 +30,18 @@ class PhoneUse(
         if (screenOn && !locked) lastScreenUseMs = nowMs
         if (mediaPlaying && nowMs - lastScreenUseMs <= playbackCountsAfterScreenMs) lastPlaybackMs = nowMs
         if (callActive) lastCallMs = nowMs
-        return nowMs - lastScreenUseMs <= screenGraceMs ||
-            nowMs - lastPlaybackMs <= playbackGraceMs ||
-            nowMs - lastCallMs <= playbackGraceMs
+        reason = when {
+            nowMs - lastScreenUseMs <= screenGraceMs -> "ekran"
+            nowMs - lastPlaybackMs <= playbackGraceMs -> "odtwarzanie"
+            nowMs - lastCallMs <= playbackGraceMs -> "rozmowa"
+            else -> null
+        }
+        return reason != null
     }
+
+    /** Which signal made the last [update] say "in use", or null; for the night's diagnostics. */
+    var reason: String? = null
+        private set
 
     companion object {
         const val SCREEN_GRACE_MS = 5_000L

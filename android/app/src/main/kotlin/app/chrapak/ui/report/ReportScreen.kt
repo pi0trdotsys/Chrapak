@@ -178,6 +178,8 @@ private fun NightContent(
 
     Insights(stats, data)
 
+    DiagnosticsCard(repo, night, player)
+
     selected?.let { event ->
         EventSheet(
             event = event,
