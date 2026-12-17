@@ -140,6 +140,8 @@ class DetectionPipeline(
     var lastDropReason: String? = null
         private set
     private var awakeMax = 0f
+    private var voicedWindows = 0
+    private var snoreWins = 0
     /** Best probability per class over the episode's windows, for the diagnostics. */
     private val classMax = HashMap<String, Float>()
     private var scoreCount = 0
@@ -225,6 +227,8 @@ class DetectionPipeline(
         lastClassifyMs = frameEndMs
         scoreMax = 0f
         awakeMax = 0f
+        voicedWindows = 0
+        snoreWins = 0
         classMax.clear()
         scoreCount = 0
         episodeTouchedUse = phoneInUse
@@ -257,6 +261,11 @@ class DetectionPipeline(
         scoreCount++
         if (evidence.snoring > scoreMax) scoreMax = evidence.snoring
         if (evidence.awake > awakeMax) awakeMax = evidence.awake
+        // Which of snoring and breathing wins this window, when either is clearly there.
+        if (maxOf(evidence.snoring, evidence.breathing) >= DetectionConfig.MIN_CONFIDENCE) {
+            voicedWindows++
+            if (evidence.snoring > evidence.breathing) snoreWins++
+        }
         for ((label, p) in c.lastTopClasses) if (p > (classMax[label] ?: 0f)) classMax[label] = p
     }
 
@@ -267,6 +276,7 @@ class DetectionPipeline(
                 snoring = if (scoreCount == 0) 0f else scoreMax,
                 awake = awakeMax,
                 rhythm = segment.rhythm.score,
+                snoreShare = if (voicedWindows == 0) null else snoreWins.toFloat() / voicedWindows,
             )
             onJudged?.invoke(
                 JudgedEpisode(

@@ -63,4 +63,30 @@ class EpisodeJudgeTest {
         assertEquals("d", budget.offer("d", 0.11f)) // d is the weakest itself: not kept
         assertEquals("a", budget.offer("e", 0.28f))
     }
+
+    @Test
+    fun `loud breathing that also lifts the snoring score is not counted`() {
+        // The night of 17.12: "Snoring" and "Breathing" both 1.00, snoring winning a quarter of the windows.
+        val v = EpisodeJudge.judge(true, snoring = 1.0f, awake = 0f, rhythm = 0.9f, snoreShare = 0.24f)
+        assertTrue("kept for a listen", v.keep)
+        assertTrue("not counted: ${v.confidence}", v.confidence < DetectionConfig.MIN_CONFIDENCE)
+        assertEquals("głównie oddech", v.reason)
+    }
+
+    @Test
+    fun `snoring that beats breathing in most windows is counted`() {
+        val v = EpisodeJudge.judge(true, snoring = 0.95f, awake = 0f, rhythm = 0f, snoreShare = 0.8f)
+        assertTrue(v.keep)
+        assertEquals(0.95f, v.confidence, 0f)
+        // At the border it is not enough.
+        assertTrue(EpisodeJudge.judge(true, 0.95f, 0f, 0f, snoreShare = 0.5f).confidence < DetectionConfig.MIN_CONFIDENCE)
+    }
+
+    @Test
+    fun `breathing episodes are ranked by how often snoring won`() {
+        val weak = EpisodeJudge.judge(true, 1f, 0f, 0f, snoreShare = 0.1f).confidence
+        val closer = EpisodeJudge.judge(true, 1f, 0f, 0f, snoreShare = 0.5f).confidence
+        assertTrue("$weak < $closer", weak < closer)
+        assertTrue(closer < DetectionConfig.MIN_CONFIDENCE)
+    }
 }
