@@ -17,6 +17,9 @@ object SessionLog {
     const val MIC_BACK = "mic-back"
     private const val MAX_LINES = 500
 
+    /** Ends that are part of normal use, not interruptions. */
+    private val NORMAL_ENDS = listOf("zatrzymany", "koniec okna", "limit czasu", "czuwanie wyłączone", "koniec drzemki", "drzemka odwołana")
+
     fun file(filesDir: File) = File(filesDir, "diagnostics/sessions.log")
 
     @Synchronized
@@ -50,7 +53,7 @@ object SessionLog {
         return inRange.filter { e ->
             when (e.kind) {
                 MIC_ERROR, MIC_BACK -> true
-                END -> !e.detail.startsWith("zatrzymany") && !e.detail.startsWith("koniec okna") && !e.detail.startsWith("limit czasu")
+                END -> NORMAL_ENDS.none { e.detail.startsWith(it) }
                 START -> e.atMs > fromMs + 60_000 // a restart in the middle of the night
                 else -> false
             }

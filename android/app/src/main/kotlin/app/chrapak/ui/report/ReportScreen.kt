@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.chrapak.data.NightEntity
+import app.chrapak.data.isSnoring
 import app.chrapak.data.NightRepository
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.health.NightHealth
@@ -177,7 +178,7 @@ private fun NightContent(
         }
         SourceNote(data.health)
         OutlinedButton(onClick = { onOpenEvents(data.events, data.health) }, modifier = Modifier.fillMaxWidth(), enabled = data.events.isNotEmpty()) {
-            Text("Zobacz wszystkie nagrania (${stats.count})")
+            Text("Zobacz wszystkie nagrania (${data.events.count { it.isSnoring }})")
         }
     }
 

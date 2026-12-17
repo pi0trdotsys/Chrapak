@@ -121,6 +121,9 @@ class ListeningService : Service() {
 
     /** After the user stops a window recording by hand, the window must not start it again until it is over. */
     private var suppressWindowUntilMs = 0L
+
+    /** Why the current recording is being stopped, for the diagnostics and the session log. */
+    private var stopReason: String? = null
     private var screenReceiver: BroadcastReceiver? = null
     private var motionListener: TriggerEventListener? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -145,10 +148,10 @@ class ListeningService : Service() {
             ACTION_DISARM -> disarm()
             ACTION_STOP -> {
                 if (startedByWindow && job?.isActive == true) suppressWindowUntilMs = plannedEndMs
-                stopListening()
+                stopListening("zatrzymany")
             }
             // HyperOS may deliver this alarm minutes early, so it only counts once the clock really left the window.
-            ACTION_WINDOW_END -> if (startedByWindow && !insideWindow()) stopListening() else if (!foregroundStarted) stopSelf()
+            ACTION_WINDOW_END -> if (startedByWindow && !insideWindow()) stopListening("koniec okna") else if (!foregroundStarted) stopSelf()
             // The power manager can deliver this alarm at the wrong moment, so the clock decides.
             ACTION_WINDOW_START -> startIfWindowOpen()
             ACTION_WATCHDOG -> {
@@ -212,7 +215,7 @@ class ListeningService : Service() {
         stopNapSensing()
         ListeningState.update { it.copy(armed = false) }
         if (job?.isActive == true) {
-            if (startedByWindow) stopListening()
+            if (startedByWindow) stopListening("czuwanie wyłączone")
         } else {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -222,6 +225,7 @@ class ListeningService : Service() {
     private fun startListening(byWindow: Boolean, maxMs: Long, byNap: Boolean = false) {
         if (job?.isActive == true) return
         stopRequested = false
+        stopReason = null
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             ListeningState.update { it.copy(error = "Brak zgody na użycie mikrofonu.") }
             if (!foregroundStarted) stopSelf()
@@ -262,8 +266,9 @@ class ListeningService : Service() {
         }
     }
 
-    private fun stopListening() {
+    private fun stopListening(reason: String) {
         // Not a cancel: capture() must drain its queue and close the night before listening ends.
+        stopReason = reason
         stopRequested = true
         if (job?.isActive != true) afterCapture()
     }
@@ -312,7 +317,7 @@ class ListeningService : Service() {
         cancelMotionTrigger()
         AutoListenScheduler.cancelNapCheck(this)
         // A nap ends when the user picks up the phone.
-        if (startedByNap && job?.isActive == true) stopListening()
+        if (startedByNap && job?.isActive == true) stopListening("koniec drzemki (ekran włączony)")
         Log.i(AUTO_TAG, "nap: screen on")
     }
 
@@ -393,6 +398,7 @@ class ListeningService : Service() {
             }
             NapStage.ABORTED -> {
                 Log.i(AUTO_TAG, "nap: dropped, no sign of a sleeper or the room sounds awake")
+                stopReason = "drzemka odwołana"
                 stopRequested = true
             }
             NapStage.CHECKING -> Unit
@@ -641,8 +647,8 @@ class ListeningService : Service() {
                 events.close()
                 writer.join()
                 if (diag.endReason == null) diag.endReason = when {
-                    stopRequested -> "zatrzymany"
                     windowEnded() -> "koniec okna"
+                    stopRequested -> stopReason ?: "zatrzymany"
                     pastAutoStop() -> "limit czasu"
                     else -> "przerwany"
                 }
