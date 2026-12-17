@@ -15,6 +15,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +53,7 @@ fun DetectionCard() {
     var sensitivity by remember { mutableStateOf(DetectionPrefs.sensitivity(context)) }
     var floor by remember { mutableStateOf(DetectionPrefs.calibratedFloorDb(context)) }
     var measuring by remember { mutableStateOf(false) }
+    var diagnostic by remember { mutableStateOf(DetectionPrefs.diagnosticNight(context)) }
     var message by remember { mutableStateOf<String?>(null) }
 
     fun measure() {
@@ -123,6 +126,19 @@ fun DetectionCard() {
                 }
             }
             message?.let { Text(it, color = Palette.amber, style = MaterialTheme.typography.bodySmall) }
+            Text("Tryb diagnostyczny", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Przez jedną noc zapisuj też odrzucone dźwięki (do 40 nagrań po 20 s), żeby sprawdzić w Raporcie, czy model nie przeoczył chrapania. Wyłącza się sam.",
+                    color = Palette.mutedForeground,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = diagnostic, onCheckedChange = {
+                    diagnostic = it
+                    DetectionPrefs.setDiagnosticNight(context, it)
+                })
+            }
             Text("Zmiany działają od następnego nagrania.", color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
         }
     }

@@ -70,6 +70,15 @@ fun ClipAnalysisScreen(event: SnoreEventEntity, file: File?, onBack: () -> Unit)
             Text("ANALIZA NAGRANIA", style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
             Text("Epizod o ${timeLabel(event.startMs)}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text("${durationLabel(event.durationMs)} · szczyt ${dbLabel(event.peakDb)} · pewność ${(event.confidence * 100).roundToInt()}%", color = Palette.mutedForeground)
+            boundaryLine(event)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            event.tonality?.let { t ->
+                // A preview: shown to compare with the sleeper's own labels, not used to decide.
+                Text(
+                    "Tonalność ${(t * 100).roundToInt()}% (podgląd): chrapanie to drganie z wyraźnym tonem, oddech to szum bez tonu. Na razie nie wpływa na ocenę.",
+                    color = Palette.mutedForeground,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         val result = loaded
         when {

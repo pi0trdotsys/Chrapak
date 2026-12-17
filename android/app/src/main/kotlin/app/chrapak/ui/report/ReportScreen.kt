@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -37,12 +38,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.chrapak.data.NightEntity
+import app.chrapak.data.isSnoring
 import app.chrapak.data.NightRepository
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.health.NightHealth
 import app.chrapak.report.NightReport
 import app.chrapak.report.NightStats
 import app.chrapak.ui.dateLabel
+import app.chrapak.data.isNap
+import app.chrapak.ui.plural
 import app.chrapak.ui.dbLabel
 import app.chrapak.ui.decimal
 import app.chrapak.ui.durationLabel
@@ -108,7 +112,7 @@ fun ReportScreen(
         if (current == null) {
             Text("Wczytywanie nocy…", color = Palette.mutedForeground)
         } else {
-            NightContent(repo, night, current, player, onOpenEvents, onChanged, onAnalyze)
+            NightContent(repo, night, current, player, onOpenEvents, onChanged, onAnalyze, canDelete = !inProgress)
         }
         Spacer(Modifier.height(16.dp))
     }
@@ -150,9 +154,11 @@ private fun NightContent(
     onOpenEvents: (List<SnoreEventEntity>, NightHealth) -> Unit,
     onChanged: () -> Unit,
     onAnalyze: (SnoreEventEntity) -> Unit,
+    canDelete: Boolean,
 ) {
     val scope = rememberCoroutineScope()
     val stats = NightReport.stats(night, data.events)
+    var confirmDelete by remember(night.id) { mutableStateOf(false) }
     var selected by remember(night.id, data.events) { mutableStateOf<SnoreEventEntity?>(null) }
     val endMs = repo.endOf(night, data.events)
 
@@ -172,11 +178,40 @@ private fun NightContent(
         }
         SourceNote(data.health)
         OutlinedButton(onClick = { onOpenEvents(data.events, data.health) }, modifier = Modifier.fillMaxWidth(), enabled = data.events.isNotEmpty()) {
-            Text("Zobacz wszystkie nagrania (${stats.count})")
+            Text("Zobacz wszystkie nagrania (${data.events.count { it.isSnoring }})")
         }
     }
 
     Insights(stats, data)
+
+    DiagnosticsCard(repo, night, player)
+
+    if (canDelete) {
+        TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (night.isNap()) "Usuń tę drzemkę" else "Usuń tę noc", color = Palette.destructive)
+        }
+    }
+    if (confirmDelete) {
+        val what = if (night.isNap()) "drzemkę" else "noc"
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Usunąć $what?") },
+            text = {
+                Text(
+                    "${dateLabel(night.sleepStartMs)}, ${timeLabel(night.sleepStartMs)}: ${data.events.size} " +
+                        "${plural(data.events.size, "nagranie", "nagrania", "nagrań")} i diagnostyka zostaną usunięte z telefonu. Tej operacji nie można cofnąć.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    player.stop()
+                    scope.launch { repo.deleteNight(night); onChanged() }
+                }) { Text("Usuń", color = Palette.destructive) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Anuluj") } },
+        )
+    }
 
     selected?.let { event ->
         EventSheet(
@@ -235,6 +270,8 @@ private fun StatsGrid(stats: NightStats) {
         "Czas chrapania" to durationLabel(stats.snoringMs),
         "Część nocy" to "${stats.percent}%",
         "Liczba epizodów" to "${stats.count}",
+        "Głośny oddech" to if (stats.breathingMs > 0) durationLabel(stats.breathingMs) else "–",
+        "Niepewne" to "${stats.suspectCount}",
         "Najgłośniej" to (stats.peakDb?.let { dbLabel(it) } ?: "–"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -256,7 +293,7 @@ private fun StatsGrid(stats: NightStats) {
 @Composable
 private fun Legend() {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        listOf("Sen" to Palette.primary, "Chrapanie" to Palette.amber, "SpO₂" to Palette.teal, "Tętno" to Palette.heart).forEach { (name, color) ->
+        listOf("Sen" to Palette.primary, "Chrapanie" to Palette.amber, "Oddech" to Palette.mutedForeground, "SpO₂" to Palette.teal, "Tętno" to Palette.heart).forEach { (name, color) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(8.dp)) { drawCircle(color) }
                 Spacer(Modifier.width(5.dp))

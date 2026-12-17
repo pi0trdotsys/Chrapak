@@ -65,4 +65,12 @@ class SummaryNotifierTest {
         assertFalse(SummaryNotifier.title(night, stats(count = 0), nap = false, endMs = 60 * 60_000).contains("/100"))
         assertTrue(SummaryNotifier.text(stats(count = 2), nap = true).contains("% drzemki"))
     }
+
+    @Test
+    fun `the diagnostic night nudge says what there is to check`() {
+        assertTrue(SummaryNotifier.diagnosticText(clips = 1, dropped = 5).contains("1 odrzuconego dźwięku"))
+        assertTrue(SummaryNotifier.diagnosticText(clips = 12, dropped = 30).contains("12 odrzuconych dźwięków"))
+        assertTrue(SummaryNotifier.diagnosticText(clips = 0, dropped = 3).contains("odrzucił 3 dźwięki"))
+        assertTrue(SummaryNotifier.diagnosticText(clips = 0, dropped = 0).contains("nie złapał żadnego"))
+    }
 }

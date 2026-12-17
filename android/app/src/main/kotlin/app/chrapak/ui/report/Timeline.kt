@@ -20,6 +20,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.data.isBreathing
+import app.chrapak.data.isSnoring
 import app.chrapak.health.NightHealth
 import app.chrapak.health.SleepStageType
 import app.chrapak.health.VitalPoint
@@ -135,7 +137,13 @@ private fun DrawScope.drawSnore(colors: ChrapakPalette, events: List<SnoreEventE
     val top = usable * lane.first
     val bottom = usable * lane.second
     val laneHeight = bottom - top
-    for (event in events.filter { !it.falsePositive }) {
+    // Loud breathing first, low and grey, so snoring drawn on top stays readable.
+    for (event in events.filter { it.isBreathing }) {
+        val left = x(event.startMs)
+        val barWidth = (x(event.startMs + event.durationMs) - left).coerceAtLeast(4.dp.toPx())
+        drawRoundRect(colors.mutedForeground.copy(alpha = 0.45f), Offset(left, bottom - laneHeight * 0.22f), Size(barWidth, laneHeight * 0.22f), CornerRadius(2.dp.toPx()))
+    }
+    for (event in events.filter { it.isSnoring }) {
         val level = ((event.peakDb - QUIET_FLOOR_DB) / (LOUD_CEILING_DB - QUIET_FLOOR_DB)).coerceIn(0.15f, 1f)
         val barHeight = laneHeight * level
         val color = if (event.peakDb >= LOUD_DB) colors.amber else colors.primary.copy(alpha = 0.75f)

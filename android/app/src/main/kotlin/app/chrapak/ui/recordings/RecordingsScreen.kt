@@ -79,6 +79,7 @@ private fun NightRow(item: NightRecordings, onOpen: (NightRecordings) -> Unit) {
             Text(span, color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
             val parts = buildList {
                 add("${item.snoring} ${plural(item.snoring, "epizod", "epizody", "epizodów")} chrapania")
+                if (item.breathing > 0) add("głośny oddech: ${item.breathing}")
                 if (item.uncertain > 0) add("${item.uncertain} ${plural(item.uncertain, "niepewny", "niepewne", "niepewnych")}")
                 add(sizeLabel(item.clipBytes))
             }

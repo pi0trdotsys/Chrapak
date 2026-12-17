@@ -33,6 +33,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.chrapak.data.NightRepository
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.data.LABEL_BREATHING
+import app.chrapak.data.LABEL_SNORING
+import app.chrapak.data.isBreathing
 import app.chrapak.data.isSnoring
 import app.chrapak.data.isUncertain
 import app.chrapak.health.NightHealth
@@ -42,6 +45,7 @@ import kotlinx.coroutines.launch
 
 private enum class Filter(val label: String) {
     SNORING("Chrapanie"),
+    BREATHING("Głośny oddech"),
     UNCERTAIN("Niepewne"),
     STARRED("Zachowane"),
     FALSE("Fałszywe"),
@@ -49,6 +53,7 @@ private enum class Filter(val label: String) {
 
 private fun Filter.accepts(e: SnoreEventEntity) = when (this) {
     Filter.SNORING -> e.isSnoring
+    Filter.BREATHING -> e.isBreathing
     Filter.UNCERTAIN -> e.isUncertain
     Filter.STARRED -> e.starred
     Filter.FALSE -> e.falsePositive
@@ -87,6 +92,14 @@ fun EventsScreen(
                 FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text("${f.label} $n") })
             }
         }
+        if (filter == Filter.BREATHING && shown.isNotEmpty()) {
+            Text(
+                "Model wyraźnie słyszał te dźwięki, ale oddech wygrywał z chrapaniem częściej, niż pozwala granica. Nie liczą się do wyniku. Jeśli któryś to jednak chrapanie, oceń go: granica dopasuje się do Twoich ocen.",
+                color = Palette.mutedForeground,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+        }
         if (filter == Filter.UNCERTAIN && shown.isNotEmpty()) {
             Text(
                 "Dźwięki, które przeszły przez bramkę, ale model nie był pewny, że to chrapanie. Nie liczą się do wyniku. Po 7 dniach znikają, chyba że je zachowasz.",
@@ -105,6 +118,7 @@ fun EventsScreen(
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(timeLabel(event.startMs) + if (event.starred) "  ★" else "", style = MaterialTheme.typography.titleMedium)
                         Text(eventFacts(event, health).joinToString(" · "), color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
+                        boundaryLine(event)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         // Two rows: five actions in one line do not fit a phone and wrap letter by letter.
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             PlayButton(event, file, player)
@@ -127,6 +141,7 @@ fun EventsScreen(
                                 onDelete = { pendingDelete = event },
                             )
                         }
+                        LabelRow(event) { label -> scope.launch { repo.setUserLabel(event, label); onChanged() } }
                         if (player.playingId == event.id) {
                             LinearProgressIndicator(progress = { player.progress }, modifier = Modifier.fillMaxWidth(), color = Palette.primary, trackColor = Palette.border)
                         }
@@ -164,5 +179,23 @@ private fun MoreMenu(hasFile: Boolean, onSave: () -> Unit, onShare: () -> Unit, 
             DropdownMenuItem(text = { Text("Zapisz w plikach") }, enabled = hasFile, onClick = { open = false; onSave() })
             DropdownMenuItem(text = { Text("Usuń", color = Palette.destructive) }, onClick = { open = false; onDelete() })
         }
+    }
+}
+
+/** "Is it snoring or breathing?": the sleeper's answer moves the boundary for every night. */
+@Composable
+private fun LabelRow(event: SnoreEventEntity, onLabel: (String?) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("To:", style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
+        FilterChip(
+            selected = event.userLabel == LABEL_SNORING,
+            onClick = { onLabel(if (event.userLabel == LABEL_SNORING) null else LABEL_SNORING) },
+            label = { Text("chrapanie") },
+        )
+        FilterChip(
+            selected = event.userLabel == LABEL_BREATHING,
+            onClick = { onLabel(if (event.userLabel == LABEL_BREATHING) null else LABEL_BREATHING) },
+            label = { Text("oddech") },
+        )
     }
 }

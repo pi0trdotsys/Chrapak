@@ -3,8 +3,12 @@ package app.chrapak.data
 /** Tag on a night that began as a guessed nap. */
 const val NAP_TAG = "drzemka"
 
-/** A night shorter than this with no snoring is a test run or an accidental tap, not a night. */
-const val MIN_NIGHT_MS = 60_000L
+/**
+ * A recording shorter than this with no snoring is a test run, an accidental tap or a start that
+ * failed at once, not a night; it is dropped. A longer silent night stays, because "no snoring" is
+ * a result. Interruptions are still recorded in the session log (see [SessionLog]).
+ */
+const val MIN_NIGHT_MS = 10 * 60_000L
 
 /**
  * Ends a night at [endMs], or drops it when it is trivial: shorter than [MIN_NIGHT_MS] and without
@@ -46,5 +50,10 @@ suspend fun pruneUncertain(events: SnoreEventDao, filesDir: java.io.File, nowMs:
     for (event in events.uncertainBefore(nowMs - UNCERTAIN_KEEP_MS, app.chrapak.detection.DetectionConfig.MIN_CONFIDENCE)) {
         event.clipPath?.let { java.io.File(filesDir, it).delete() }
         events.delete(event.id)
+    }
+    // Loud breathing stays in the report (its time counts), but its audio goes after the same week.
+    for (event in events.unreviewedClipsBefore(nowMs - UNCERTAIN_KEEP_MS).filter { it.isBreathing }) {
+        event.clipPath?.let { java.io.File(filesDir, it).delete() }
+        events.setClipPath(event.id, null)
     }
 }

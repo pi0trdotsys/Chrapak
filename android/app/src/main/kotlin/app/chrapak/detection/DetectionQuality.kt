@@ -53,16 +53,32 @@ object EpisodeJudge {
 
     private val MIN_CONFIDENCE get() = DetectionConfig.MIN_CONFIDENCE
 
-    fun judge(hasClassifier: Boolean, snoring: Float, awake: Float, rhythm: Float): EpisodeVerdict = when {
-        !hasClassifier -> EpisodeVerdict(true, GATE_ONLY_CONFIDENCE, "brak modelu")
-        snoring >= MIN_CONFIDENCE -> EpisodeVerdict(true, snoring, "model rozpoznał chrapanie")
-        awake >= AWAKE_DOMINANT && awake > snoring -> EpisodeVerdict(false, snoring, "mowa, telewizja lub muzyka")
-        snoring >= DROP_BELOW && rhythm >= DetectionQuality.RHYTHM_CONFIDENT ->
-            EpisodeVerdict(true, MIN_CONFIDENCE, "słabe chrapanie w rytmie oddechu")
-        snoring >= DROP_BELOW -> EpisodeVerdict(true, snoring, "niepewne")
-        else -> EpisodeVerdict(false, snoring, "model nie słyszy chrapania")
+    /**
+     * [snoreShare] is the share of the voiced windows (snoring or breathing at least
+     * [MIN_CONFIDENCE]) in which snoring beat breathing, or null when no window was voiced (then the
+     * best score decides, as there is no breathing to confuse it with). YAMNet scores its classes
+     * independently, and on loud breathing "Snoring" rises together with "Breathing": on the night of
+     * 17.12 both reached 1.00 while "Breathing" was the top class in 75-80% of the windows, and the
+     * sleeper confirmed it was breathing. So the best score says little; which class wins does. The
+     * line is [app.chrapak.data.SnoreBoundary.share]: 0.6 by default, then fitted to the sleeper's labels.
+     */
+    fun judge(hasClassifier: Boolean, snoring: Float, awake: Float, rhythm: Float, snoreShare: Float? = null): EpisodeVerdict {
+        if (!hasClassifier) return EpisodeVerdict(true, GATE_ONLY_CONFIDENCE, "brak modelu")
+        val dominant = snoreShare == null || snoreShare >= app.chrapak.data.SnoreBoundary.share
+        return when {
+            snoring >= MIN_CONFIDENCE && dominant -> EpisodeVerdict(true, snoring, "model rozpoznał chrapanie")
+            awake >= AWAKE_DOMINANT && awake > snoring -> EpisodeVerdict(false, snoring, "mowa, telewizja lub muzyka")
+            snoring < DROP_BELOW -> EpisodeVerdict(false, snoring, "model nie słyszy chrapania")
+            // Weak snoring that still beats breathing, in a breathing rhythm: the rhythm tips it.
+            dominant && rhythm >= DetectionQuality.RHYTHM_CONFIDENT -> EpisodeVerdict(true, MIN_CONFIDENCE, "słabe chrapanie w rytmie oddechu")
+            // Clearly heard but mostly breathing: kept and timed as loud breathing, never counted as snoring.
+            !dominant && snoring >= MIN_CONFIDENCE -> EpisodeVerdict(true, snoring, "głośny oddech")
+            !dominant -> EpisodeVerdict(true, snoring, "niepewne")
+            else -> EpisodeVerdict(true, snoring, "niepewne")
+        }
     }
 }
+
 
 /**
  * Keeps at most [cap] uncertain episodes per night, the most likely ones. Called as each one is
