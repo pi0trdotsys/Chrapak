@@ -70,6 +70,9 @@ class DetectedEvent(
     val rhythmScore: Float = 0f,
     /** The classifier's best score for this episode, or null when no classifier was installed. */
     val classifierScore: Float? = null,
+    /** Windows in which "Snoring" beat "Breathing", and windows in which either was clearly heard. */
+    val snoreWins: Int? = null,
+    val voicedWindows: Int? = null,
 ) {
     /** True when either the model or the rhythm is convincing; the audio is kept either way. */
     val isConfident: Boolean get() = DetectionQuality.isConfident(classifierScore, rhythmScore)
@@ -306,6 +309,8 @@ class DetectionPipeline(
                         pcm = clip.copyOf(clipSize),
                         rhythmScore = segment.rhythm.score,
                         classifierScore = if (classifier == null) null else scoreMax,
+                        snoreWins = if (classifier == null) null else snoreWins,
+                        voicedWindows = if (classifier == null) null else voicedWindows,
                     ),
                 )
             } else {

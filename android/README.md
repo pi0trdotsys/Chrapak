@@ -67,6 +67,16 @@ Priorytetem jest mało energii, bo telefon pracuje całą noc.
 
 Serwis ([`ListeningService.kt`](app/src/main/kotlin/app/chrapak/service/ListeningService.kt)) czyta mikrofon po 0,5 s, wybiera źródło `UNPROCESSED` (bez automatycznej regulacji głośności), jeśli telefon je wspiera, a zapis klipów i bazy robi na osobnej korutynie, żeby dysk nie opóźniał odczytu.
 
+### Chrapanie czy głośny oddech
+
+YAMNet ocenia klasy niezależnie od siebie, a przy głośnym oddechu „Chrapanie” i „Oddech” rosną razem. W nocy z 17.12 obie dochodziły do 1,00, choć „Oddech” był najwyższą klasą w 75–80% okien, i tak właśnie było: głośny oddech, nie chrapanie. Dlatego granicę wyznacza to, **która klasa wygrywa**, a nie najwyższa ocena:
+
+- W każdym epizodzie aplikacja liczy okna „z głosem” (chrapanie albo oddech co najmniej 0,3) i te, w których chrapanie wygrało z oddechem. Oba liczniki są zapisane przy nagraniu (baza w wersji 2, z migracją ze starszej).
+- **Chrapanie** to epizod, w którym chrapanie wygrało w co najmniej tylu oknach, ile wynosi granica. **Głośny oddech** to pozostałe wyraźne dźwięki: Raport pokazuje jego czas osobno i nie liczy go do wyniku, a na osi czasu jest niskim szarym paskiem. Zapisuje się każdy epizod oddechu, ale dźwięk tylko 10 najbliższych granicy (po tygodniu też znika). **Niepewne** to słabo słyszalne epizody.
+- Przy każdym nagraniu widać uzasadnienie, np. „Chrapanie wygrało z oddechem w 3 z 12 s (25%, granica 60%) → głośny oddech”, oraz przyciski **„To: chrapanie”** i **„To: oddech”**.
+- **Granica jest Twoja.** Domyślnie wynosi 60% (sprawdzone na nocy z 17.12: 52 z 53 epizodów oddechu zostaje poniżej). Po co najmniej 3 ocenach jest dopasowywana tak, żeby zgadzać się z jak największą liczbą Twoich ocen i przesuwać się tylko tyle, ile trzeba ([`SnoreBoundary`](app/src/main/kotlin/app/chrapak/data/SnoreBoundary.kt)). Zmiana działa od razu na wszystkie noce. Ustawienia pokazują aktualną granicę, z ilu ocen powstała i ile ocen do niej nie pasuje.
+- **Tonalność (podgląd).** Chrapanie to drganie podniebienia z wyraźnym tonem, oddech to szum ([`Tonality`](app/src/main/kotlin/app/chrapak/detection/Tonality.kt)). Wartość widać przy nagraniu, ale nie wpływa na ocenę. Na 53 nagraniach oddechu z 17.12 wyszła 0,48–0,83 (mediana 0,63), czyli sama nie oddziela oddechu od chrapania. Zostanie włączona do decyzji tylko wtedy, gdy Twoje oceny pokażą, że pomaga.
+
 ### Diagnostyka nocy
 
 Pusty raport nie mówi, czy w pokoju było cicho, czy detektor wyrzucił chrapanie. Dlatego każde nagranie zapisuje obok klipów plik `files/diagnostics/<noc>.txt` ([`NightDiagnostics`](app/src/main/kotlin/app/chrapak/detection/NightDiagnostics.kt)), zapisywany co 10 minut i na końcu. Zawiera: jak długo słuchał, ile czasu telefon był w użyciu (z podziałem na ekran, odtwarzanie i rozmowę), mikrofon, czy model się wczytał, próg, szum pokoju (mediana) i głośne chwile (90. percentyl), jak często otwierał się próg, ile epizodów policzono, ile było niepewnych, ile odrzucono i z jakiego powodu, najwyższą ocenę chrapania wśród odrzuconych, rozkład ocen oraz dlaczego nasłuch się skończył.

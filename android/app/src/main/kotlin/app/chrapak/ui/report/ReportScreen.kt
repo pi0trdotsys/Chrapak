@@ -270,6 +270,8 @@ private fun StatsGrid(stats: NightStats) {
         "Czas chrapania" to durationLabel(stats.snoringMs),
         "Część nocy" to "${stats.percent}%",
         "Liczba epizodów" to "${stats.count}",
+        "Głośny oddech" to if (stats.breathingMs > 0) durationLabel(stats.breathingMs) else "–",
+        "Niepewne" to "${stats.suspectCount}",
         "Najgłośniej" to (stats.peakDb?.let { dbLabel(it) } ?: "–"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -291,7 +293,7 @@ private fun StatsGrid(stats: NightStats) {
 @Composable
 private fun Legend() {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        listOf("Sen" to Palette.primary, "Chrapanie" to Palette.amber, "SpO₂" to Palette.teal, "Tętno" to Palette.heart).forEach { (name, color) ->
+        listOf("Sen" to Palette.primary, "Chrapanie" to Palette.amber, "Oddech" to Palette.mutedForeground, "SpO₂" to Palette.teal, "Tętno" to Palette.heart).forEach { (name, color) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(8.dp)) { drawCircle(color) }
                 Spacer(Modifier.width(5.dp))

@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeState.load(applicationContext)
+        app.chrapak.data.SnoreBoundary.load(applicationContext)
         if (intent?.getBooleanExtra(EXTRA_OPEN_REPORT, false) == true) openReport++
         if (intent?.getBooleanExtra(EXTRA_OPEN_RECORDINGS, false) == true) openRecordings++
         val health = HealthConnectSource(applicationContext)

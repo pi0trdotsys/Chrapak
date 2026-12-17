@@ -2,6 +2,7 @@ package app.chrapak.report
 
 import app.chrapak.data.NightEntity
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.data.isBreathing
 import app.chrapak.data.isSnoring
 import app.chrapak.data.isUncertain
 import app.chrapak.health.SleepStageType
@@ -23,6 +24,8 @@ data class NightStats(
     val longest: SnoreEventEntity?,
     val score: Int,
     val tooShort: Boolean = false,
+    /** Loud breathing: heard clearly, but breathing beat snoring. Shown apart, never in the score. */
+    val breathingMs: Long = 0,
     /** Saved but the classifier was not sure: worth a listen, not counted. Zero when nothing uncertain. */
     val suspectCount: Int = 0,
 ) {
@@ -88,6 +91,7 @@ object NightReport {
             score = if (tooShort) 0 else min(100, (share / FULL_SCORE_SHARE * 100).roundToInt()),
             tooShort = tooShort,
             suspectCount = suspect,
+            breathingMs = events.filter { it.isBreathing }.sumOf { it.durationMs },
         )
     }
 

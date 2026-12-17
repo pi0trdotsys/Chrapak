@@ -33,6 +33,13 @@ class OrphanedNightsTest {
         override suspend fun setFalsePositive(id: String, falsePositive: Boolean) = error("not used")
         override suspend fun delete(id: String) { rows.removeAll { it.id == id } }
         override suspend fun deleteForNight(nightId: String) { rows.removeAll { it.nightId == nightId } }
+        override suspend fun unreviewedClipsBefore(beforeMs: Long) =
+            rows.filter { !it.starred && it.userLabel == null && it.clipPath != null && it.startMs < beforeMs }
+        override suspend fun setClipPath(id: String, clipPath: String?) {
+            rows.replaceAll { if (it.id == id) it.copy(clipPath = clipPath) else it }
+        }
+        override suspend fun setUserLabel(id: String, label: String?) = error("not used")
+        override suspend fun labelled() = rows.filter { it.userLabel != null }
         override suspend fun uncertainBefore(beforeMs: Long, belowConfidence: Float) =
             rows.filter { !it.starred && !it.falsePositive && it.confidence < belowConfidence && it.startMs < beforeMs }
     }

@@ -37,6 +37,7 @@ import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.data.SessionLog
+import app.chrapak.data.SnoreBoundary
 import app.chrapak.data.pruneUncertain
 import app.chrapak.detection.DetectedEvent
 import app.chrapak.detection.DetectionConfig
@@ -47,6 +48,7 @@ import app.chrapak.detection.DiagnosticClip
 import app.chrapak.detection.JudgedEpisode
 import app.chrapak.detection.NightDiagnostics
 import app.chrapak.detection.PhoneUse
+import app.chrapak.detection.Tonality
 import app.chrapak.detection.SnoreClassifier
 import app.chrapak.detection.UncertainBudget
 import app.chrapak.detection.YamnetClassifier
@@ -130,6 +132,7 @@ class ListeningService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        SnoreBoundary.load(this)
         // The widget only needs to change when something it shows changes, not on every level update.
         scope.launch {
             ListeningState.status
@@ -467,12 +470,19 @@ class ListeningService : Service() {
 
         val events = Channel<DetectedEvent>(Channel.UNLIMITED)
         val uncertain = UncertainBudget()
+        // Loud breathing is timed in full, but only the clips closest to the boundary keep their audio:
+        // those are the ones worth a listen and a label.
+        val breathingClips = UncertainBudget()
         val writer = launch(Dispatchers.IO) {
             for (event in events) {
                 val id = UUID.randomUUID().toString()
                 val file = File(filesDir, "clips/$nightId/$id.wav")
-                if (event.confidence < DetectionConfig.MIN_CONFIDENCE) {
-                    // Only the most likely uncertain clips of a night are kept for review.
+                val share = event.voicedWindows?.takeIf { it > 0 }?.let { (event.snoreWins ?: 0).toFloat() / it }
+                val heard = event.confidence >= DetectionConfig.MIN_CONFIDENCE
+                val breathing = heard && share != null && share < SnoreBoundary.share
+                var keepClip = true
+                if (!heard) {
+                    // Only the most likely uncertain episodes of a night are kept for review.
                     when (val drop = uncertain.offer(id, event.confidence)) {
                         null -> Unit
                         id -> continue
@@ -481,8 +491,17 @@ class ListeningService : Service() {
                             db.events().delete(old.id)
                         }
                     }
+                } else if (breathing) {
+                    when (val drop = breathingClips.offer(id, share ?: 0f)) {
+                        null -> Unit
+                        id -> keepClip = false
+                        else -> db.events().forNight(nightId).firstOrNull { it.id == drop }?.let { old ->
+                            old.clipPath?.let { File(filesDir, it).delete() }
+                            db.events().setClipPath(old.id, null)
+                        }
+                    }
                 }
-                WavWriter.write(file, event.pcm, sampleRate)
+                if (keepClip) WavWriter.write(file, event.pcm, sampleRate)
                 db.events().insert(
                     SnoreEventEntity(
                         id = id,
@@ -492,11 +511,14 @@ class ListeningService : Service() {
                         peakDb = event.peakDb,
                         avgDb = event.avgDb,
                         confidence = event.confidence,
-                        clipPath = file.relativeTo(filesDir).path,
+                        clipPath = if (keepClip) file.relativeTo(filesDir).path else null,
+                        snoreWins = event.snoreWins,
+                        voicedWindows = event.voicedWindows,
+                        tonality = runCatching { Tonality.of(event.pcm, sampleRate) }.getOrNull(),
                     ),
                 )
-                // Uncertain episodes keep their audio for review but are not counted as snoring.
-                if (event.confidence >= DetectionConfig.MIN_CONFIDENCE) {
+                // Only snoring counts on the live notification; breathing and uncertain wait for the report.
+                if (heard && !breathing) {
                     ListeningState.update { it.copy(eventCount = it.eventCount + 1) }
                     refreshNotification()
                 }

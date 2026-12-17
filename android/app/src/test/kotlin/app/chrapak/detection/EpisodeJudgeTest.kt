@@ -65,28 +65,28 @@ class EpisodeJudgeTest {
     }
 
     @Test
-    fun `loud breathing that also lifts the snoring score is not counted`() {
+    fun `loud breathing that also lifts the snoring score is kept as breathing`() {
         // The night of 17.12: "Snoring" and "Breathing" both 1.00, snoring winning a quarter of the windows.
         val v = EpisodeJudge.judge(true, snoring = 1.0f, awake = 0f, rhythm = 0.9f, snoreShare = 0.24f)
-        assertTrue("kept for a listen", v.keep)
-        assertTrue("not counted: ${v.confidence}", v.confidence < DetectionConfig.MIN_CONFIDENCE)
-        assertEquals("głównie oddech", v.reason)
+        assertTrue(v.keep)
+        assertEquals("głośny oddech", v.reason)
     }
 
     @Test
     fun `snoring that beats breathing in most windows is counted`() {
         val v = EpisodeJudge.judge(true, snoring = 0.95f, awake = 0f, rhythm = 0f, snoreShare = 0.8f)
-        assertTrue(v.keep)
+        assertEquals("model rozpoznał chrapanie", v.reason)
         assertEquals(0.95f, v.confidence, 0f)
-        // At the border it is not enough.
-        assertTrue(EpisodeJudge.judge(true, 0.95f, 0f, 0f, snoreShare = 0.5f).confidence < DetectionConfig.MIN_CONFIDENCE)
+        assertEquals("głośny oddech", EpisodeJudge.judge(true, 0.95f, 0f, 0f, snoreShare = 0.5f).reason)
     }
 
     @Test
-    fun `breathing episodes are ranked by how often snoring won`() {
-        val weak = EpisodeJudge.judge(true, 1f, 0f, 0f, snoreShare = 0.1f).confidence
-        val closer = EpisodeJudge.judge(true, 1f, 0f, 0f, snoreShare = 0.5f).confidence
-        assertTrue("$weak < $closer", weak < closer)
-        assertTrue(closer < DetectionConfig.MIN_CONFIDENCE)
+    fun `the boundary in force decides`() {
+        try {
+            app.chrapak.data.SnoreBoundary.share = 0.4f
+            assertEquals("model rozpoznał chrapanie", EpisodeJudge.judge(true, 0.95f, 0f, 0f, snoreShare = 0.5f).reason)
+        } finally {
+            app.chrapak.data.SnoreBoundary.share = app.chrapak.data.SnoreBoundary.DEFAULT_SHARE
+        }
     }
 }

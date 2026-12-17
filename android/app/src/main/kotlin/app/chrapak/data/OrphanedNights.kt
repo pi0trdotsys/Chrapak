@@ -51,4 +51,9 @@ suspend fun pruneUncertain(events: SnoreEventDao, filesDir: java.io.File, nowMs:
         event.clipPath?.let { java.io.File(filesDir, it).delete() }
         events.delete(event.id)
     }
+    // Loud breathing stays in the report (its time counts), but its audio goes after the same week.
+    for (event in events.unreviewedClipsBefore(nowMs - UNCERTAIN_KEEP_MS).filter { it.isBreathing }) {
+        event.clipPath?.let { java.io.File(filesDir, it).delete() }
+        events.setClipPath(event.id, null)
+    }
 }

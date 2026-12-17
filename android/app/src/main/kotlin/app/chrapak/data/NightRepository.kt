@@ -64,6 +64,21 @@ class NightRepository(
 
     suspend fun setStarred(event: SnoreEventEntity, starred: Boolean) = db.events().setStarred(event.id, starred)
 
+    /**
+     * The sleeper's verdict on one episode ([LABEL_SNORING], [LABEL_BREATHING] or null to clear it).
+     * The boundary is fitted again at once, so every night is read with the new line.
+     */
+    suspend fun setUserLabel(event: SnoreEventEntity, label: String?): SnoreBoundary.Fit {
+        db.events().setUserLabel(event.id, label)
+        return refitBoundary()
+    }
+
+    /** Fits the snoring/breathing boundary to every label so far and saves it. */
+    suspend fun refitBoundary(): SnoreBoundary.Fit = withContext(Dispatchers.IO) {
+        val labelled = db.events().labelled().mapNotNull { e -> e.snoreShare?.let { it to (e.userLabel == LABEL_SNORING) } }
+        SnoreBoundary.fit(labelled).also { SnoreBoundary.save(context, it.share) }
+    }
+
     suspend fun setFalsePositive(event: SnoreEventEntity, value: Boolean) = db.events().setFalsePositive(event.id, value)
 
     suspend fun delete(event: SnoreEventEntity) {
@@ -88,4 +103,5 @@ class NightRepository(
 data class NightRecordings(val night: NightEntity, val events: List<SnoreEventEntity>, val clipBytes: Long) {
     val snoring: Int get() = events.count { it.isSnoring }
     val uncertain: Int get() = events.count { it.isUncertain }
+    val breathing: Int get() = events.count { it.isBreathing }
 }

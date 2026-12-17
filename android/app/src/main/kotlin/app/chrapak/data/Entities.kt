@@ -42,16 +42,51 @@ data class SnoreEventEntity(
     val clipPath: String?,
     val starred: Boolean = false,
     val falsePositive: Boolean = false,
+    /** Windows in which "Snoring" beat "Breathing" (version 2; null for older recordings). */
+    val snoreWins: Int? = null,
+    /** Windows in which snoring or breathing reached the counting bar (version 2). */
+    val voicedWindows: Int? = null,
+    /** The sleeper's own verdict after listening: [LABEL_SNORING], [LABEL_BREATHING] or null. */
+    val userLabel: String? = null,
+    /** How tonal the sound is, 0..1: snoring vibrates, breathing hisses. A preview, not used to decide. */
+    val tonality: Float? = null,
 )
 
-/**
- * Whether an episode counts as snoring in the report. Every episode the gate catches is saved with
- * its audio, so a missed snore can still be found and replayed, but only those the classifier is
- * reasonably sure about count. Ones marked as a false alarm never do.
- */
-val SnoreEventEntity.isSnoring: Boolean
-    get() = !falsePositive && confidence >= app.chrapak.detection.DetectionConfig.MIN_CONFIDENCE
+const val LABEL_SNORING = "snoring"
+const val LABEL_BREATHING = "breathing"
 
-/** Saved, but the classifier was not sure it was snoring: worth a listen, not counted. */
-val SnoreEventEntity.isUncertain: Boolean
-    get() = !falsePositive && confidence < app.chrapak.detection.DetectionConfig.MIN_CONFIDENCE
+/** Where an episode lands. */
+enum class EpisodeKind { SNORING, BREATHING, UNCERTAIN, FALSE_ALARM }
+
+/** Share of voiced windows snoring won, or null when unknown (older recordings, or nothing voiced). */
+val SnoreEventEntity.snoreShare: Float?
+    get() = voicedWindows?.takeIf { it > 0 }?.let { (snoreWins ?: 0).toFloat() / it }
+
+/**
+ * Where an episode lands, decided when it is read, so a new boundary applies to old nights too.
+ * The sleeper's own label wins; then the model: clearly heard and snoring beat breathing in at least
+ * [SnoreBoundary.share] of the windows is snoring, clearly heard otherwise is loud breathing.
+ * Recordings from before the snoring/breathing split only have their best score.
+ */
+val SnoreEventEntity.kind: EpisodeKind
+    get() {
+        val heard = confidence >= app.chrapak.detection.DetectionConfig.MIN_CONFIDENCE
+        val share = snoreShare
+        return when {
+            falsePositive -> EpisodeKind.FALSE_ALARM
+            userLabel == LABEL_SNORING -> EpisodeKind.SNORING
+            userLabel == LABEL_BREATHING -> EpisodeKind.BREATHING
+            heard && share != null && share < SnoreBoundary.share -> EpisodeKind.BREATHING
+            heard -> EpisodeKind.SNORING
+            else -> EpisodeKind.UNCERTAIN
+        }
+    }
+
+/** Counts as snoring in the report. */
+val SnoreEventEntity.isSnoring: Boolean get() = kind == EpisodeKind.SNORING
+
+/** Loud breathing: shown and timed separately, never counted as snoring. */
+val SnoreEventEntity.isBreathing: Boolean get() = kind == EpisodeKind.BREATHING
+
+/** Saved, but the model heard snoring only weakly: worth a listen, not counted. */
+val SnoreEventEntity.isUncertain: Boolean get() = kind == EpisodeKind.UNCERTAIN
