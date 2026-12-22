@@ -63,4 +63,30 @@ class EpisodeJudgeTest {
         assertEquals("d", budget.offer("d", 0.11f)) // d is the weakest itself: not kept
         assertEquals("a", budget.offer("e", 0.28f))
     }
+
+    @Test
+    fun `loud breathing that also lifts the snoring score is kept as breathing`() {
+        // The night of 17.12: "Snoring" and "Breathing" both 1.00, snoring winning a quarter of the windows.
+        val v = EpisodeJudge.judge(true, snoring = 1.0f, awake = 0f, rhythm = 0.9f, snoreShare = 0.24f)
+        assertTrue(v.keep)
+        assertEquals("głośny oddech", v.reason)
+    }
+
+    @Test
+    fun `snoring that beats breathing in most windows is counted`() {
+        val v = EpisodeJudge.judge(true, snoring = 0.95f, awake = 0f, rhythm = 0f, snoreShare = 0.8f)
+        assertEquals("model rozpoznał chrapanie", v.reason)
+        assertEquals(0.95f, v.confidence, 0f)
+        assertEquals("głośny oddech", EpisodeJudge.judge(true, 0.95f, 0f, 0f, snoreShare = 0.5f).reason)
+    }
+
+    @Test
+    fun `the boundary in force decides`() {
+        try {
+            app.chrapak.data.SnoreBoundary.share = 0.4f
+            assertEquals("model rozpoznał chrapanie", EpisodeJudge.judge(true, 0.95f, 0f, 0f, snoreShare = 0.5f).reason)
+        } finally {
+            app.chrapak.data.SnoreBoundary.share = app.chrapak.data.SnoreBoundary.DEFAULT_SHARE
+        }
+    }
 }

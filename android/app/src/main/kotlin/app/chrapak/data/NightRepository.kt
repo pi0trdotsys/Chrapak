@@ -30,10 +30,54 @@ class NightRepository(
     /** Sleep, SpO2 and heart rate for an arbitrary window; the settings preview uses the last 24 hours. */
     suspend fun healthBetween(fromMs: Long, toMs: Long): NightHealth = health.readNight(fromMs, toMs)
 
+    /**
+     * Removes a whole night: its episodes, their clips, the diagnostics and the night itself.
+     * Nothing is kept, so the caller asks first.
+     */
+    suspend fun deleteNight(night: NightEntity) = withContext(Dispatchers.IO) {
+        db.events().forNight(night.id).forEach { e -> e.clipPath?.let { File(context.filesDir, it).delete() } }
+        File(context.filesDir, "clips/${night.id}").deleteRecursively()
+        File(context.filesDir, "diagnostics/${night.id}").deleteRecursively()
+        File(context.filesDir, "diagnostics/${night.id}.txt").delete()
+        db.events().deleteForNight(night.id)
+        db.nights().delete(night.id)
+    }
+
+    /** What the detector saw during this night, or null for recordings made before diagnostics existed. */
+    suspend fun diagnostics(nightId: String): app.chrapak.detection.NightDiagnostics.Parsed? = withContext(Dispatchers.IO) {
+        File(context.filesDir, "diagnostics/$nightId.txt").takeIf { it.isFile }
+            ?.let { app.chrapak.detection.NightDiagnostics.parse(it.readText()) }
+    }
+
+    /** Microphone failures, restarts and unexpected ends during this night, from the session log. */
+    suspend fun interruptions(night: NightEntity): List<SessionEntry> = withContext(Dispatchers.IO) {
+        val end = (night.sleepEndMs ?: System.currentTimeMillis()) + 2 * 60_000L
+        SessionLog.interruptions(SessionLog.read(context.filesDir), night.sleepStartMs, end)
+    }
+
+    /** A dropped sound kept for review in diagnostic mode. */
+    fun diagnosticClip(nightId: String, name: String): File? =
+        File(context.filesDir, "diagnostics/$nightId/$name").takeIf { it.isFile }
+
     fun clipFile(event: SnoreEventEntity): File? =
         event.clipPath?.let { File(context.filesDir, it) }?.takeIf { it.exists() }
 
     suspend fun setStarred(event: SnoreEventEntity, starred: Boolean) = db.events().setStarred(event.id, starred)
+
+    /**
+     * The sleeper's verdict on one episode ([LABEL_SNORING], [LABEL_BREATHING] or null to clear it).
+     * The boundary is fitted again at once, so every night is read with the new line.
+     */
+    suspend fun setUserLabel(event: SnoreEventEntity, label: String?): SnoreBoundary.Fit {
+        db.events().setUserLabel(event.id, label)
+        return refitBoundary()
+    }
+
+    /** Fits the snoring/breathing boundary to every label so far and saves it. */
+    suspend fun refitBoundary(): SnoreBoundary.Fit = withContext(Dispatchers.IO) {
+        val labelled = db.events().labelled().mapNotNull { e -> e.snoreShare?.let { it to (e.userLabel == LABEL_SNORING) } }
+        SnoreBoundary.fit(labelled).also { SnoreBoundary.save(context, it.share) }
+    }
 
     suspend fun setFalsePositive(event: SnoreEventEntity, value: Boolean) = db.events().setFalsePositive(event.id, value)
 
@@ -59,4 +103,5 @@ class NightRepository(
 data class NightRecordings(val night: NightEntity, val events: List<SnoreEventEntity>, val clipBytes: Long) {
     val snoring: Int get() = events.count { it.isSnoring }
     val uncertain: Int get() = events.count { it.isUncertain }
+    val breathing: Int get() = events.count { it.isBreathing }
 }

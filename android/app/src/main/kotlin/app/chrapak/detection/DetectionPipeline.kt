@@ -22,10 +22,16 @@ interface SnoreClassifier {
      * television, music) that rule an episode out. The default only knows snoring.
      */
     fun evidence(window: ShortArray): NapEvidence = NapEvidence(awake = 0f, snoring = score(window), breathing = 0f)
+
+    /** The most likely classes of the last window, best first; empty when the classifier cannot say. */
+    val lastTopClasses: List<Pair<String, Float>> get() = emptyList()
 }
 
 /** Probabilities (0..1) from one window of audio, as far as the nap decision needs them. */
 data class NapEvidence(val awake: Float, val snoring: Float, val breathing: Float)
+
+/** How many classes per episode the diagnostics keep. */
+const val TOP_CLASSES = 3
 
 /** Confidence reported for events accepted by the gate alone, when no classifier is installed. */
 const val GATE_ONLY_CONFIDENCE = 0.5f
@@ -64,6 +70,9 @@ class DetectedEvent(
     val rhythmScore: Float = 0f,
     /** The classifier's best score for this episode, or null when no classifier was installed. */
     val classifierScore: Float? = null,
+    /** Windows in which "Snoring" beat "Breathing", and windows in which either was clearly heard. */
+    val snoreWins: Int? = null,
+    val voicedWindows: Int? = null,
 ) {
     /** True when either the model or the rhythm is convincing; the audio is kept either way. */
     val isConfident: Boolean get() = DetectionQuality.isConfident(classifierScore, rhythmScore)
@@ -119,12 +128,25 @@ class DetectionPipeline(
     var phoneInUse: Boolean = false
     private var episodeTouchedUse = false
 
+    /** Every episode the gate closed, kept or dropped, with the decision. For the night's diagnostics. */
+    var onJudged: ((JudgedEpisode) -> Unit)? = null
+
+    /** A burst the gate opened that was too short or too sparse to be an episode. */
+    var onTooShort: (() -> Unit)? = null
+
+    /** Hand the audio of dropped episodes to [onJudged] too, for a night in diagnostic mode. */
+    var keepDroppedAudio = false
+
     /** Episodes the gate caught but the model ruled out; nothing of them is saved. For diagnostics. */
     var droppedEpisodes = 0
         private set
     var lastDropReason: String? = null
         private set
     private var awakeMax = 0f
+    private var voicedWindows = 0
+    private var snoreWins = 0
+    /** Best probability per class over the episode's windows, for the diagnostics. */
+    private val classMax = HashMap<String, Float>()
     private var scoreCount = 0
 
     private var diagPeak = Float.NEGATIVE_INFINITY
@@ -208,6 +230,9 @@ class DetectionPipeline(
         lastClassifyMs = frameEndMs
         scoreMax = 0f
         awakeMax = 0f
+        voicedWindows = 0
+        snoreWins = 0
+        classMax.clear()
         scoreCount = 0
         episodeTouchedUse = phoneInUse
     }
@@ -239,6 +264,12 @@ class DetectionPipeline(
         scoreCount++
         if (evidence.snoring > scoreMax) scoreMax = evidence.snoring
         if (evidence.awake > awakeMax) awakeMax = evidence.awake
+        // Which of snoring and breathing wins this window, when either is clearly there.
+        if (maxOf(evidence.snoring, evidence.breathing) >= DetectionConfig.MIN_CONFIDENCE) {
+            voicedWindows++
+            if (evidence.snoring > evidence.breathing) snoreWins++
+        }
+        for ((label, p) in c.lastTopClasses) if (p > (classMax[label] ?: 0f)) classMax[label] = p
     }
 
     private fun close(segment: SnoreSegment?) {
@@ -248,6 +279,23 @@ class DetectionPipeline(
                 snoring = if (scoreCount == 0) 0f else scoreMax,
                 awake = awakeMax,
                 rhythm = segment.rhythm.score,
+                snoreShare = if (voicedWindows == 0) null else snoreWins.toFloat() / voicedWindows,
+            )
+            onJudged?.invoke(
+                JudgedEpisode(
+                    startMs = segment.startMs,
+                    durationMs = segment.durationMs,
+                    peakDb = segment.peakDb,
+                    snoring = if (scoreCount == 0) 0f else scoreMax,
+                    awake = awakeMax,
+                    rhythm = segment.rhythm.score,
+                    windows = scoreCount,
+                    kept = verdict.keep,
+                    counted = verdict.keep && verdict.confidence >= DetectionConfig.MIN_CONFIDENCE,
+                    reason = verdict.reason,
+                    pcm = if (!verdict.keep && keepDroppedAudio) clip.copyOf(clipSize) else null,
+                    topClasses = classMax.entries.sortedByDescending { it.value }.take(TOP_CLASSES).map { it.key to it.value },
+                ),
             )
             if (verdict.keep) {
                 onEvent(
@@ -261,12 +309,16 @@ class DetectionPipeline(
                         pcm = clip.copyOf(clipSize),
                         rhythmScore = segment.rhythm.score,
                         classifierScore = if (classifier == null) null else scoreMax,
+                        snoreWins = if (classifier == null) null else snoreWins,
+                        voicedWindows = if (classifier == null) null else voicedWindows,
                     ),
                 )
             } else {
                 droppedEpisodes++
                 lastDropReason = verdict.reason
             }
+        } else {
+            onTooShort?.invoke()
         }
         clip = ShortArray(0)
         clipSize = 0

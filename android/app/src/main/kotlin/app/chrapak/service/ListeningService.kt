@@ -36,13 +36,19 @@ import app.chrapak.data.isNap
 import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.data.SessionLog
+import app.chrapak.data.SnoreBoundary
 import app.chrapak.data.pruneUncertain
 import app.chrapak.detection.DetectedEvent
 import app.chrapak.detection.DetectionConfig
 import app.chrapak.detection.DetectionPipeline
 import app.chrapak.detection.DetectionPrefs
 import app.chrapak.detection.RoomCalibrator
+import app.chrapak.detection.DiagnosticClip
+import app.chrapak.detection.JudgedEpisode
+import app.chrapak.detection.NightDiagnostics
 import app.chrapak.detection.PhoneUse
+import app.chrapak.detection.Tonality
 import app.chrapak.detection.SnoreClassifier
 import app.chrapak.detection.UncertainBudget
 import app.chrapak.detection.YamnetClassifier
@@ -117,12 +123,16 @@ class ListeningService : Service() {
 
     /** After the user stops a window recording by hand, the window must not start it again until it is over. */
     private var suppressWindowUntilMs = 0L
+
+    /** Why the current recording is being stopped, for the diagnostics and the session log. */
+    private var stopReason: String? = null
     private var screenReceiver: BroadcastReceiver? = null
     private var motionListener: TriggerEventListener? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
+        SnoreBoundary.load(this)
         // The widget only needs to change when something it shows changes, not on every level update.
         scope.launch {
             ListeningState.status
@@ -141,10 +151,10 @@ class ListeningService : Service() {
             ACTION_DISARM -> disarm()
             ACTION_STOP -> {
                 if (startedByWindow && job?.isActive == true) suppressWindowUntilMs = plannedEndMs
-                stopListening()
+                stopListening("zatrzymany")
             }
             // HyperOS may deliver this alarm minutes early, so it only counts once the clock really left the window.
-            ACTION_WINDOW_END -> if (startedByWindow && !insideWindow()) stopListening() else if (!foregroundStarted) stopSelf()
+            ACTION_WINDOW_END -> if (startedByWindow && !insideWindow()) stopListening("koniec okna") else if (!foregroundStarted) stopSelf()
             // The power manager can deliver this alarm at the wrong moment, so the clock decides.
             ACTION_WINDOW_START -> startIfWindowOpen()
             ACTION_WATCHDOG -> {
@@ -208,7 +218,7 @@ class ListeningService : Service() {
         stopNapSensing()
         ListeningState.update { it.copy(armed = false) }
         if (job?.isActive == true) {
-            if (startedByWindow) stopListening()
+            if (startedByWindow) stopListening("czuwanie wyłączone")
         } else {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -218,6 +228,7 @@ class ListeningService : Service() {
     private fun startListening(byWindow: Boolean, maxMs: Long, byNap: Boolean = false) {
         if (job?.isActive == true) return
         stopRequested = false
+        stopReason = null
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             ListeningState.update { it.copy(error = "Brak zgody na użycie mikrofonu.") }
             if (!foregroundStarted) stopSelf()
@@ -258,8 +269,9 @@ class ListeningService : Service() {
         }
     }
 
-    private fun stopListening() {
+    private fun stopListening(reason: String) {
         // Not a cancel: capture() must drain its queue and close the night before listening ends.
+        stopReason = reason
         stopRequested = true
         if (job?.isActive != true) afterCapture()
     }
@@ -308,7 +320,7 @@ class ListeningService : Service() {
         cancelMotionTrigger()
         AutoListenScheduler.cancelNapCheck(this)
         // A nap ends when the user picks up the phone.
-        if (startedByNap && job?.isActive == true) stopListening()
+        if (startedByNap && job?.isActive == true) stopListening("koniec drzemki (ekran włączony)")
         Log.i(AUTO_TAG, "nap: screen on")
     }
 
@@ -389,6 +401,7 @@ class ListeningService : Service() {
             }
             NapStage.ABORTED -> {
                 Log.i(AUTO_TAG, "nap: dropped, no sign of a sleeper or the room sounds awake")
+                stopReason = "drzemka odwołana"
                 stopRequested = true
             }
             NapStage.CHECKING -> Unit
@@ -457,12 +470,19 @@ class ListeningService : Service() {
 
         val events = Channel<DetectedEvent>(Channel.UNLIMITED)
         val uncertain = UncertainBudget()
+        // Loud breathing is timed in full, but only the clips closest to the boundary keep their audio:
+        // those are the ones worth a listen and a label.
+        val breathingClips = UncertainBudget()
         val writer = launch(Dispatchers.IO) {
             for (event in events) {
                 val id = UUID.randomUUID().toString()
                 val file = File(filesDir, "clips/$nightId/$id.wav")
-                if (event.confidence < DetectionConfig.MIN_CONFIDENCE) {
-                    // Only the most likely uncertain clips of a night are kept for review.
+                val share = event.voicedWindows?.takeIf { it > 0 }?.let { (event.snoreWins ?: 0).toFloat() / it }
+                val heard = event.confidence >= DetectionConfig.MIN_CONFIDENCE
+                val breathing = heard && share != null && share < SnoreBoundary.share
+                var keepClip = true
+                if (!heard) {
+                    // Only the most likely uncertain episodes of a night are kept for review.
                     when (val drop = uncertain.offer(id, event.confidence)) {
                         null -> Unit
                         id -> continue
@@ -471,8 +491,17 @@ class ListeningService : Service() {
                             db.events().delete(old.id)
                         }
                     }
+                } else if (breathing) {
+                    when (val drop = breathingClips.offer(id, share ?: 0f)) {
+                        null -> Unit
+                        id -> keepClip = false
+                        else -> db.events().forNight(nightId).firstOrNull { it.id == drop }?.let { old ->
+                            old.clipPath?.let { File(filesDir, it).delete() }
+                            db.events().setClipPath(old.id, null)
+                        }
+                    }
                 }
-                WavWriter.write(file, event.pcm, sampleRate)
+                if (keepClip) WavWriter.write(file, event.pcm, sampleRate)
                 db.events().insert(
                     SnoreEventEntity(
                         id = id,
@@ -482,11 +511,14 @@ class ListeningService : Service() {
                         peakDb = event.peakDb,
                         avgDb = event.avgDb,
                         confidence = event.confidence,
-                        clipPath = file.relativeTo(filesDir).path,
+                        clipPath = if (keepClip) file.relativeTo(filesDir).path else null,
+                        snoreWins = event.snoreWins,
+                        voicedWindows = event.voicedWindows,
+                        tonality = runCatching { Tonality.of(event.pcm, sampleRate) }.getOrNull(),
                     ),
                 )
-                // Uncertain episodes keep their audio for review but are not counted as snoring.
-                if (event.confidence >= DetectionConfig.MIN_CONFIDENCE) {
+                // Only snoring counts on the live notification; breathing and uncertain wait for the report.
+                if (heard && !breathing) {
                     ListeningState.update { it.copy(eventCount = it.eventCount + 1) }
                     refreshNotification()
                 }
@@ -503,34 +535,84 @@ class ListeningService : Service() {
             events.trySend(event)
         }
 
+        // What the night looked like to the detector, saved next to the clips; see NightDiagnostics.
+        val diag = NightDiagnostics().apply {
+            classifierLoaded = classifier != null
+            thresholdDb = config.gate.absoluteMinDb
+        }
+        val diagFile = File(filesDir, "diagnostics/$nightId.txt")
+        val diagClips = File(filesDir, "diagnostics/$nightId")
+        val diagnosticNight = DetectionPrefs.diagnosticNight(this@ListeningService)
+        fun saveDiagnostics() = runCatching {
+            diagFile.parentFile?.mkdirs()
+            diagFile.writeText(diag.toText())
+        }
+        pipeline.keepDroppedAudio = diagnosticNight
+        pipeline.onTooShort = { diag.onTooShort() }
+        pipeline.onJudged = { e ->
+            diag.onEpisode(e)
+            e.pcm?.let { pcm -> keepDiagnosticClip(diag, diagClips, e, pcm, sampleRate) }
+        }
+        var lastDiagSaveMs = System.currentTimeMillis()
+        saveDiagnostics()
+        SessionLog.append(filesDir, startMs, SessionLog.START, when { startedByNap -> "drzemka"; startedByWindow -> "okno"; else -> "ręcznie" })
+
         var record: AudioRecord? = null
         try {
             val chunk = ShortArray(sampleRate * READ_CHUNK_MS / 1000) // one read per chunk: fewer wake-ups, lower CPU
             var lastUiUpdate = 0L
             var readErrors = 0
+            var micDownSinceMs = 0L
             val power = getSystemService(PowerManager::class.java)
             val keyguard = getSystemService(android.app.KeyguardManager::class.java)
             val audioManager = getSystemService(AudioManager::class.java)
             val phoneUse = PhoneUse()
             while (!stopRequested && isActive && !pastAutoStop() && !windowEnded()) {
                 val mic = record ?: run {
-                    val (fresh, source) = createAudioRecord(sampleRate)
-                    fresh.startRecording()
+                    // Opening can fail while another app holds the microphone; keep trying with longer pauses.
+                    val opened = runCatching {
+                        createAudioRecord(sampleRate).also { (fresh, _) ->
+                            fresh.startRecording()
+                            check(fresh.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "nagrywanie nie ruszyło" }
+                        }
+                    }.onFailure { Log.w(TAG, "microphone open failed: ${it.message}") }.getOrNull()
+                    if (opened == null) {
+                        if (micDownSinceMs == 0L) {
+                            micDownSinceMs = System.currentTimeMillis()
+                            SessionLog.append(filesDir, micDownSinceMs, SessionLog.MIC_ERROR, "nie da się otworzyć mikrofonu")
+                        }
+                        if (System.currentTimeMillis() - micDownSinceMs > MIC_GIVE_UP_MS) error("Mikrofon niedostępny od ponad 30 minut.")
+                        delay(micRetryDelayMs(++readErrors))
+                        continue
+                    }
+                    val (fresh, source) = opened
                     Log.i(TAG, "microphone started: $source")
                     ListeningState.update { it.copy(micSource = source) }
+                    diag.micSource = source
                     record = fresh
                     fresh
                 }
                 val read = mic.read(chunk, 0, chunk.size)
                 if (read < 0) {
-                    // The microphone can drop out (another app took it, audio server restarted): reopen it a few times.
+                    // The microphone can drop out (another app took it, the audio server restarted). The
+                    // night goes on: reopen it with growing pauses instead of ending the recording.
                     Log.w(TAG, "microphone read error $read, reopening")
                     runCatching { mic.stop() }
                     mic.release()
                     record = null
-                    if (++readErrors > MAX_READ_ERRORS) error("Mikrofon przestał działać (kod $read).")
-                    delay(READ_RETRY_DELAY_MS)
+                    if (micDownSinceMs == 0L) {
+                        micDownSinceMs = System.currentTimeMillis()
+                        SessionLog.append(filesDir, micDownSinceMs, SessionLog.MIC_ERROR, "błąd odczytu mikrofonu (kod $read)")
+                    }
+                    if (System.currentTimeMillis() - micDownSinceMs > MIC_GIVE_UP_MS) error("Mikrofon niedostępny od ponad 30 minut (kod $read).")
+                    delay(micRetryDelayMs(++readErrors))
                     continue
+                }
+                if (micDownSinceMs != 0L) {
+                    val down = System.currentTimeMillis() - micDownSinceMs
+                    diag.micDownMs += down
+                    SessionLog.append(filesDir, System.currentTimeMillis(), SessionLog.MIC_BACK, "mikrofon wrócił po ${down / 1000} s")
+                    micDownSinceMs = 0L
                 }
                 if (read == 0) continue // blocking read; zero only on a spurious wake-up
                 readErrors = 0
@@ -547,8 +629,13 @@ class ListeningService : Service() {
                 )
                 pipeline.feed(chunk, read)
                 if (startedByNap) probeNap(pipeline, classifier)
+                val d = pipeline.takeDiagnostics()
+                diag.onChunk(read * 1000L / sampleRate, pipeline.phoneInUse, d, phoneUse.reason)
+                if (System.currentTimeMillis() - lastDiagSaveMs >= DIAGNOSTICS_SAVE_MS) {
+                    lastDiagSaveMs = System.currentTimeMillis()
+                    saveDiagnostics()
+                }
                 if (debuggable) {
-                    val d = pipeline.takeDiagnostics()
                     Log.d(
                         TAG,
                         "peak=%.1f dB ratio=%.2f active=%d/%d floor=%.1f dB".format(
@@ -567,6 +654,9 @@ class ListeningService : Service() {
                     StatusWidget.refresh(applicationContext)
                 }
             }
+        } catch (e: Exception) {
+            diag.endReason = "błąd: ${e.message ?: e.javaClass.simpleName}"
+            throw e
         } finally {
             record?.let {
                 runCatching { it.stop() }
@@ -578,10 +668,47 @@ class ListeningService : Service() {
                 Log.i(TAG, "episodes ruled out by the model: ${pipeline.droppedEpisodes}")
                 events.close()
                 writer.join()
+                if (diag.endReason == null) diag.endReason = when {
+                    windowEnded() -> "koniec okna"
+                    stopRequested -> stopReason ?: "zatrzymany"
+                    pastAutoStop() -> "limit czasu"
+                    else -> "przerwany"
+                }
+                saveDiagnostics()
+                SessionLog.append(filesDir, System.currentTimeMillis(), SessionLog.END, "${diag.endReason} po ${diag.listenedMs / 60_000} min")
+                // One night of diagnostic clips is enough; a short test run does not use it up.
+                if (diagnosticNight && diag.listenedMs >= 30 * 60_000L) {
+                    DetectionPrefs.setDiagnosticNight(this@ListeningService, false)
+                    SummaryNotifier.postDiagnosticReady(this@ListeningService, diag.clips.size, diag.dropped.values.sum())
+                }
                 finishNight(db.nights(), db.events(), night, System.currentTimeMillis())
+                if (db.nights().all().none { it.id == nightId }) {
+                    // A trivial session was dropped: its diagnostics go with it.
+                    diagFile.delete()
+                    diagClips.deleteRecursively()
+                }
                 postSummary(db, night)
                 runCatching { pruneUncertain(db.events(), filesDir, System.currentTimeMillis()) }
             }
+        }
+    }
+
+    /**
+     * Keeps a dropped episode's audio for review, at most [MAX_DIAGNOSTIC_CLIPS] a night, preferring
+     * the ones the model thought most like snoring. Each clip is cut to [DIAGNOSTIC_CLIP_MS].
+     */
+    private fun keepDiagnosticClip(diag: NightDiagnostics, dir: File, e: JudgedEpisode, pcm: ShortArray, sampleRate: Int) {
+        if (diag.clips.size >= MAX_DIAGNOSTIC_CLIPS) {
+            val weakest = diag.clips.minBy { it.snoring }
+            if (weakest.snoring >= e.snoring) return
+            File(dir, weakest.file).delete()
+            diag.clips.remove(weakest)
+        }
+        val name = "${e.startMs}.wav"
+        val samples = minOf(pcm.size, (sampleRate * DIAGNOSTIC_CLIP_MS / 1000).toInt())
+        runCatching {
+            WavWriter.write(File(dir, name), pcm.copyOf(samples), sampleRate)
+            diag.clips += DiagnosticClip(name, e.startMs, e.durationMs, e.snoring, e.awake, e.reason, e.topClasses)
         }
     }
 
@@ -748,8 +875,14 @@ class ListeningService : Service() {
         private const val UI_UPDATE_MS = 1_000L
         private const val NOTIFICATION_REFRESH_MS = 60_000L
         private const val READ_CHUNK_MS = 500
-        private const val MAX_READ_ERRORS = 5
-        private const val READ_RETRY_DELAY_MS = 500L
+        private const val DIAGNOSTICS_SAVE_MS = 10 * 60_000L
+        private const val MAX_DIAGNOSTIC_CLIPS = 40
+        private const val DIAGNOSTIC_CLIP_MS = 20_000L
+        /** After this long without a working microphone the night is given up. */
+        private const val MIC_GIVE_UP_MS = 30 * 60_000L
+
+        /** 0.5 s, 1 s, 2 s... up to 30 s between attempts to get the microphone back. */
+        internal fun micRetryDelayMs(attempt: Int): Long = (500L shl (attempt - 1).coerceIn(0, 6)).coerceAtMost(30_000L)
         private const val WAKE_LOCK_TIMEOUT_MS = 12 * 60 * 60 * 1000L
 
         fun start(context: Context, maxMs: Long = 0L) {

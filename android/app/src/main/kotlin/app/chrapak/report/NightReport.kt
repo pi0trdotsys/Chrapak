@@ -2,6 +2,7 @@ package app.chrapak.report
 
 import app.chrapak.data.NightEntity
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.data.isBreathing
 import app.chrapak.data.isSnoring
 import app.chrapak.data.isUncertain
 import app.chrapak.health.SleepStageType
@@ -16,12 +17,15 @@ data class NightStats(
     val nightMs: Long,
     val snoringMs: Long,
     val percent: Int,
+    /** Episodes as the sleeper lived them: 60 s pieces closer than [NightReport.BOUT_GAP_MS] count as one. */
     val count: Int,
     /** Loudest episode in dBFS of the 100-2000 Hz band; null when there are no episodes. */
     val peakDb: Float?,
     val longest: SnoreEventEntity?,
     val score: Int,
     val tooShort: Boolean = false,
+    /** Loud breathing: heard clearly, but breathing beat snoring. Shown apart, never in the score. */
+    val breathingMs: Long = 0,
     /** Saved but the classifier was not sure: worth a listen, not counted. Zero when nothing uncertain. */
     val suspectCount: Int = 0,
 ) {
@@ -37,6 +41,32 @@ object NightReport {
 
     fun valid(events: List<SnoreEventEntity>) = events.filter { it.isSnoring }
 
+    /** Pieces closer than this belong to one episode. */
+    const val BOUT_GAP_MS = 15_000L
+
+    /**
+     * Snoring as the sleeper lived it: the detector cuts a long stretch into 60 s pieces, each with
+     * its own clip, so an hour of snoring would read as sixty "episodes". Pieces with gaps of at
+     * most [BOUT_GAP_MS] are joined back into one episode, spanning from the first to the last.
+     */
+    fun bouts(events: List<SnoreEventEntity>): List<SnoreEventEntity> {
+        val out = mutableListOf<SnoreEventEntity>()
+        for (e in events.sortedBy { it.startMs }) {
+            val last = out.lastOrNull()
+            val lastEnd = last?.let { it.startMs + it.durationMs }
+            if (last != null && lastEnd != null && e.startMs - lastEnd <= BOUT_GAP_MS) {
+                out[out.lastIndex] = last.copy(
+                    durationMs = max(lastEnd, e.startMs + e.durationMs) - last.startMs,
+                    peakDb = max(last.peakDb, e.peakDb),
+                    confidence = max(last.confidence, e.confidence),
+                )
+            } else {
+                out += e
+            }
+        }
+        return out
+    }
+
     fun stats(night: NightEntity, events: List<SnoreEventEntity>, nowMs: Long = System.currentTimeMillis()): NightStats {
         val valid = valid(events)
         val suspect = events.count { it.isUncertain }
@@ -49,17 +79,19 @@ object NightReport {
 
         val snoringMs = min(nightMs, valid.sumOf { it.durationMs })
         val share = snoringMs.toDouble() / nightMs
+        val bouts = bouts(valid)
 
         return NightStats(
             nightMs = nightMs,
             snoringMs = snoringMs,
             percent = (share * 100).roundToInt(),
-            count = valid.size,
+            count = bouts.size,
             peakDb = valid.maxOfOrNull { it.peakDb },
-            longest = valid.maxByOrNull { it.durationMs },
+            longest = bouts.maxByOrNull { it.durationMs },
             score = if (tooShort) 0 else min(100, (share / FULL_SCORE_SHARE * 100).roundToInt()),
             tooShort = tooShort,
             suspectCount = suspect,
+            breathingMs = events.filter { it.isBreathing }.sumOf { it.durationMs },
         )
     }
 

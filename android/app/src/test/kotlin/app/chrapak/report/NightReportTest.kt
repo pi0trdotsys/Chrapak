@@ -152,4 +152,18 @@ class NightReportTest {
         assertNull(NightReport.lowestSpo2NearEvents(emptyList(), spo2))
         assertNull(NightReport.lowestSpo2NearEvents(listOf(event(10, 10)), emptyList()))
     }
+
+    @Test
+    fun `pieces of one long stretch count as one episode`() {
+        val sec = 1_000L
+        fun piece(id: String, start: Long, dur: Long) = SnoreEventEntity(id, "n", start * sec, dur * sec, -60f, -70f, 0.9f, null)
+        // Three 60 s pieces with 2-5 s between them, then a separate snore 10 minutes later.
+        val events = listOf(piece("a", 0, 60), piece("b", 62, 60), piece("c", 127, 60), piece("d", 787, 20))
+        val stats = NightReport.stats(night, events)
+        assertEquals(2, stats.count)
+        assertEquals(187 * sec, stats.longest!!.durationMs)
+        assertEquals(0L, stats.longest!!.startMs)
+        // Snoring time is still the sum of the pieces, not the span.
+        assertEquals(200 * sec, stats.snoringMs)
+    }
 }

@@ -17,7 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.chrapak.data.EpisodeKind
+import app.chrapak.data.SnoreBoundary
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.data.kind
 import app.chrapak.health.NightHealth
 import app.chrapak.report.NightReport
 import app.chrapak.ui.dbLabel
@@ -36,7 +39,30 @@ fun eventFacts(event: SnoreEventEntity, health: NightHealth): List<String> {
     val dip = NightReport.lowestSpo2NearEvents(listOf(event), health.spo2)
     if (dip != null) facts += "SpO₂ min ${dip.value.roundToInt()}%"
     facts += "pewność ${(event.confidence * 100).roundToInt()}%"
+    event.tonality?.let { facts += "tonalność ${(it * 100).roundToInt()}%" }
     return facts
+}
+
+/**
+ * Why the episode landed where it did, in one line: how often snoring beat breathing against the
+ * boundary, or the sleeper's own label. Empty for recordings made before the split.
+ */
+fun boundaryLine(event: SnoreEventEntity): String? {
+    val wins = event.snoreWins
+    val voiced = event.voicedWindows
+    val boundary = (SnoreBoundary.share * 100).roundToInt()
+    val verdict = when (event.kind) {
+        EpisodeKind.SNORING -> "chrapanie"
+        EpisodeKind.BREATHING -> "głośny oddech"
+        EpisodeKind.UNCERTAIN -> "niepewne"
+        EpisodeKind.FALSE_ALARM -> "fałszywy alarm"
+    }
+    return when {
+        event.userLabel != null -> "Twoja ocena → $verdict"
+        wins != null && voiced != null && voiced > 0 ->
+            "Chrapanie wygrało z oddechem w $wins z $voiced s (${wins * 100 / voiced}%, granica $boundary%) → $verdict"
+        else -> null
+    }
 }
 
 @Composable
