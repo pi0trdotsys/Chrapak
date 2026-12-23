@@ -134,6 +134,8 @@ object PrepReminderNotifier {
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
                 .setCategory(Notification.CATEGORY_ALARM)
+                // The channel's lock-screen setting is the user's; the notification itself can say public.
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setColor(0xFFE2AD5D.toInt())
                 .setOngoing(true)
                 .setOnlyAlertOnce(false)

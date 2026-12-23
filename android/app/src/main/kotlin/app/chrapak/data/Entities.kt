@@ -50,6 +50,13 @@ data class SnoreEventEntity(
     val userLabel: String? = null,
     /** How tonal the sound is, 0..1: snoring vibrates, breathing hisses. A preview, not used to decide. */
     val tonality: Float? = null,
+    /**
+     * The same two counts summed over the whole stretch this piece belongs to (pieces with gaps of at
+     * most 15 s), filled in when the night ends. A continuous stretch is judged as a whole, so it is
+     * not cut into alternating snoring and breathing as its pieces wobble around the line (version 3).
+     */
+    val boutWins: Int? = null,
+    val boutVoiced: Int? = null,
 )
 
 const val LABEL_SNORING = "snoring"
@@ -58,9 +65,13 @@ const val LABEL_BREATHING = "breathing"
 /** Where an episode lands. */
 enum class EpisodeKind { SNORING, BREATHING, UNCERTAIN, FALSE_ALARM }
 
-/** Share of voiced windows snoring won, or null when unknown (older recordings, or nothing voiced). */
+/** Share of voiced windows snoring won in this piece, or null when unknown (older recordings, or nothing voiced). */
 val SnoreEventEntity.snoreShare: Float?
     get() = voicedWindows?.takeIf { it > 0 }?.let { (snoreWins ?: 0).toFloat() / it }
+
+/** The same share over the whole stretch, which is what decides; the piece's own when not yet known. */
+val SnoreEventEntity.decidingShare: Float?
+    get() = boutVoiced?.takeIf { it > 0 }?.let { (boutWins ?: 0).toFloat() / it } ?: snoreShare
 
 /**
  * Where an episode lands, decided when it is read, so a new boundary applies to old nights too.
@@ -69,7 +80,7 @@ val SnoreEventEntity.snoreShare: Float?
  * Recordings from before the snoring/breathing split only have their best score.
  */
 val SnoreEventEntity.kind: EpisodeKind
-    get() = kindOf(confidence, snoreWins, voicedWindows, userLabel, falsePositive)
+    get() = kindOf(confidence, boutWins ?: snoreWins, boutVoiced ?: voicedWindows, userLabel, falsePositive)
 
 /** Fewer windows than this with snoring or breathing clearly heard are too few to tell them apart. */
 const val MIN_VOICED_WINDOWS = 3

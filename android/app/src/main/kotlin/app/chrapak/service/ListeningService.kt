@@ -37,6 +37,8 @@ import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.data.SessionLog
+import app.chrapak.data.harmonizeBouts
+import app.chrapak.data.trimBreathingClips
 import app.chrapak.data.EpisodeKind
 import app.chrapak.data.SnoreBoundary
 import app.chrapak.data.kindOf
@@ -208,6 +210,7 @@ class ListeningService : Service() {
     private fun registerDailyEvents() {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                Log.i(AUTO_TAG, "daily event: ${intent.action}")
                 when (intent.action) {
                     Intent.ACTION_USER_PRESENT -> scope.launch(Dispatchers.IO) { runCatching { SummaryNotifier.postOnWake(applicationContext) } }
                     Intent.ACTION_POWER_CONNECTED -> PrepReminderNotifier.cancel(applicationContext)
@@ -218,7 +221,9 @@ class ListeningService : Service() {
             addAction(Intent.ACTION_USER_PRESENT)
             addAction(Intent.ACTION_POWER_CONNECTED)
         }
-        registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        // Exported on purpose: HyperOS did not deliver USER_PRESENT to a not-exported receiver (seen
+        // on the phone, 23.12). Both actions are protected broadcasts, so only the system can send them.
+        registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
         dailyReceiver = receiver
     }
 
@@ -500,9 +505,6 @@ class ListeningService : Service() {
 
         val events = Channel<DetectedEvent>(Channel.UNLIMITED)
         val uncertain = UncertainBudget()
-        // Loud breathing is timed in full, but only the clips closest to the boundary keep their audio:
-        // those are the ones worth a listen and a label.
-        val breathingClips = UncertainBudget()
         val writer = launch(Dispatchers.IO) {
             for (event in events) {
                 val id = UUID.randomUUID().toString()
@@ -520,15 +522,6 @@ class ListeningService : Service() {
                         else -> db.events().forNight(nightId).firstOrNull { it.id == drop }?.let { old ->
                             old.clipPath?.let { File(filesDir, it).delete() }
                             db.events().delete(old.id)
-                        }
-                    }
-                } else if (breathing) {
-                    when (val drop = breathingClips.offer(id, share ?: 0f)) {
-                        null -> Unit
-                        id -> keepClip = false
-                        else -> db.events().forNight(nightId).firstOrNull { it.id == drop }?.let { old ->
-                            old.clipPath?.let { File(filesDir, it).delete() }
-                            db.events().setClipPath(old.id, null)
                         }
                     }
                 }
@@ -711,6 +704,12 @@ class ListeningService : Service() {
                 if (diagnosticNight && diag.listenedMs >= 30 * 60_000L) {
                     DetectionPrefs.setDiagnosticNight(this@ListeningService, false)
                     SummaryNotifier.postDiagnosticReady(this@ListeningService, diag.clips.size, diag.dropped.values.sum())
+                }
+                // Judge each continuous stretch as a whole, then keep audio only for the loud breathing
+                // worth a listen; snoring keeps all of its clips.
+                runCatching {
+                    harmonizeBouts(db.events(), nightId)
+                    trimBreathingClips(db.events(), filesDir, nightId)
                 }
                 finishNight(db.nights(), db.events(), night, System.currentTimeMillis())
                 if (db.nights().all().none { it.id == nightId }) {

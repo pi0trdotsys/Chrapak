@@ -48,8 +48,6 @@ fun eventFacts(event: SnoreEventEntity, health: NightHealth): List<String> {
  * boundary, or the sleeper's own label. Empty for recordings made before the split.
  */
 fun boundaryLine(event: SnoreEventEntity): String? {
-    val wins = event.snoreWins
-    val voiced = event.voicedWindows
     val boundary = (SnoreBoundary.share * 100).roundToInt()
     val verdict = when (event.kind) {
         EpisodeKind.SNORING -> "chrapanie"
@@ -57,8 +55,15 @@ fun boundaryLine(event: SnoreEventEntity): String? {
         EpisodeKind.UNCERTAIN -> "niepewne"
         EpisodeKind.FALSE_ALARM -> "fałszywy alarm"
     }
+    val wins = event.snoreWins
+    val voiced = event.voicedWindows
+    val bWins = event.boutWins
+    val bVoiced = event.boutVoiced
     return when {
         event.userLabel != null -> "Twoja ocena → $verdict"
+        bWins != null && bVoiced != null && bVoiced > 0 && bVoiced != voiced ->
+            "Cały ciąg: chrapanie wygrało z oddechem w $bWins z $bVoiced s (${bWins * 100 / bVoiced}%, granica $boundary%) → $verdict" +
+                (if (wins != null && voiced != null && voiced > 0) ". W tym kawałku: $wins z $voiced s." else "")
         wins != null && voiced != null && voiced > 0 ->
             "Chrapanie wygrało z oddechem w $wins z $voiced s (${wins * 100 / voiced}%, granica $boundary%) → $verdict"
         else -> null

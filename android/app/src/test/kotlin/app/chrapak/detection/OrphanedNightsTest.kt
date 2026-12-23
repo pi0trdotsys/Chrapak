@@ -39,6 +39,9 @@ class OrphanedNightsTest {
             rows.replaceAll { if (it.id == id) it.copy(clipPath = clipPath) else it }
         }
         override suspend fun setUserLabel(id: String, label: String?) = error("not used")
+        override suspend fun setBout(id: String, wins: Int?, voiced: Int?) {
+            rows.replaceAll { if (it.id == id) it.copy(boutWins = wins, boutVoiced = voiced) else it }
+        }
         override suspend fun labelled() = rows.filter { it.userLabel != null }
         override suspend fun uncertainBefore(beforeMs: Long, belowConfidence: Float) =
             rows.filter { !it.starred && !it.falsePositive && it.confidence < belowConfidence && it.startMs < beforeMs }

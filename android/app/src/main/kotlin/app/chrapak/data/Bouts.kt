@@ -1,0 +1,51 @@
+package app.chrapak.data
+
+import app.chrapak.detection.DetectionConfig
+import app.chrapak.report.NightReport
+
+/**
+ * Sums the snoring/breathing counts over each continuous stretch of a night. A stretch is a run of
+ * clearly heard pieces (best score at least [DetectionConfig.MIN_CONFIDENCE], windows counted) with
+ * gaps of at most [NightReport.BOUT_GAP_MS]. Returns, for every piece in a stretch, the stretch's
+ * (wins, voiced); pieces outside any stretch are not in the map.
+ */
+fun boutTotals(events: List<SnoreEventEntity>): Map<String, Pair<Int, Int>> {
+    val heard = events
+        .filter { !it.falsePositive && it.confidence >= DetectionConfig.MIN_CONFIDENCE && (it.voicedWindows ?: 0) > 0 }
+        .sortedBy { it.startMs }
+    val out = mutableMapOf<String, Pair<Int, Int>>()
+    var bout = mutableListOf<SnoreEventEntity>()
+    fun flush() {
+        if (bout.isEmpty()) return
+        val totals = bout.sumOf { it.snoreWins ?: 0 } to bout.sumOf { it.voicedWindows ?: 0 }
+        bout.forEach { out[it.id] = totals }
+        bout = mutableListOf()
+    }
+    for (e in heard) {
+        val last = bout.lastOrNull()
+        if (last != null && e.startMs - (last.startMs + last.durationMs) > NightReport.BOUT_GAP_MS) flush()
+        bout += e
+    }
+    flush()
+    return out
+}
+
+/** Writes the stretch totals of one night into its pieces. */
+suspend fun harmonizeBouts(events: SnoreEventDao, nightId: String) {
+    for ((id, totals) in boutTotals(events.forNight(nightId))) events.setBout(id, totals.first, totals.second)
+}
+
+/** Loud-breathing clips a night keeps: the ones closest to the line, worth a listen and a label. */
+const val BREATHING_CLIPS_PER_NIGHT = 10
+
+/**
+ * After the stretches are judged, removes the audio of loud breathing beyond the
+ * [BREATHING_CLIPS_PER_NIGHT] pieces in which snoring did best. The pieces stay, so their time still counts.
+ */
+suspend fun trimBreathingClips(events: SnoreEventDao, filesDir: java.io.File, nightId: String) {
+    val breathing = events.forNight(nightId).filter { it.isBreathing && it.clipPath != null && !it.starred && it.userLabel == null }
+    for (e in breathing.sortedByDescending { it.snoreShare ?: 0f }.drop(BREATHING_CLIPS_PER_NIGHT)) {
+        e.clipPath?.let { java.io.File(filesDir, it).delete() }
+        events.setClipPath(e.id, null)
+    }
+}

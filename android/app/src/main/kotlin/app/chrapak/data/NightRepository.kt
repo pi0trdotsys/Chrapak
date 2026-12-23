@@ -73,9 +73,20 @@ class NightRepository(
         return refitBoundary()
     }
 
+    /**
+     * Once per install: fills in the stretch totals for nights recorded before stretches were judged
+     * as a whole, so their report follows the same rule. Nights older than the window counts are skipped.
+     */
+    suspend fun harmonizeOldNightsOnce() = withContext(Dispatchers.IO) {
+        val prefs = context.getSharedPreferences("bouts", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("done_v1", false)) return@withContext
+        db.nights().all().forEach { harmonizeBouts(db.events(), it.id) }
+        prefs.edit().putBoolean("done_v1", true).apply()
+    }
+
     /** Fits the snoring/breathing boundary to every label so far and saves it. */
     suspend fun refitBoundary(): SnoreBoundary.Fit = withContext(Dispatchers.IO) {
-        val labelled = db.events().labelled().mapNotNull { e -> e.snoreShare?.let { it to (e.userLabel == LABEL_SNORING) } }
+        val labelled = db.events().labelled().mapNotNull { e -> e.decidingShare?.let { it to (e.userLabel == LABEL_SNORING) } }
         SnoreBoundary.fit(labelled).also { SnoreBoundary.save(context, it.share) }
     }
 
