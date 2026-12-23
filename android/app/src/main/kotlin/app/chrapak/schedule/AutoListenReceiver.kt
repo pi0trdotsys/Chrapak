@@ -77,9 +77,26 @@ class AutoListenReceiver : BroadcastReceiver() {
                     nowMs = System.currentTimeMillis(),
                     skipUntilMs = PrepReminderPrefs.skipUntilMs(context),
                 )
-                if (decision.shouldNotify) PrepReminderNotifier.post(context)
+                if (decision.shouldNotify) {
+                    PrepReminderNotifier.post(context)
+                    PrepReminderRule.nextRepeatMs(System.currentTimeMillis(), windowStartMs(context))
+                        ?.let { AutoListenScheduler.schedulePrepRepeat(context, it) }
+                }
                 // Re-arm for the next day.
                 AutoListenScheduler.reschedule(context)
+            }
+            AutoListenScheduler.ACTION_PREP_REPEAT -> {
+                val now = System.currentTimeMillis()
+                when {
+                    // Plugged in meanwhile, or "Nie dziś": nothing more to say.
+                    isCharging(context) -> PrepReminderNotifier.cancel(context)
+                    PrepReminderPrefs.skipUntilMs(context) > now || !PrepReminderNotifier.isShowing(context) -> Unit
+                    else -> {
+                        PrepReminderNotifier.post(context, repeat = true)
+                        PrepReminderRule.nextRepeatMs(now, windowStartMs(context))
+                            ?.let { AutoListenScheduler.schedulePrepRepeat(context, it) }
+                    }
+                }
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
                 app.chrapak.widget.StatusWidget.refresh(context)
@@ -96,3 +113,7 @@ class AutoListenReceiver : BroadcastReceiver() {
         }
     }
 }
+
+/** Tonight's window start: the next one, counted from a minute ago so the start itself still counts. */
+private fun windowStartMs(context: Context): Long =
+    ScheduleMath.nextOccurrenceMs(System.currentTimeMillis() - 60_000L, AutoListenPrefs.startMin(context), java.time.ZoneId.systemDefault())

@@ -19,6 +19,7 @@ object AutoListenScheduler {
     private const val REQ_NAP = 14
     private const val REQ_DIGEST = 15
     private const val REQ_PREP = 16
+    private const val REQ_PREP_REPEAT = 18
 
     /** How often the standby service double-checks that a window which is already open has started. */
     private const val WATCHDOG_MS = 5 * 60_000L
@@ -77,6 +78,12 @@ object AutoListenScheduler {
         set(context, at, ACTION_PREP, REQ_PREP)
     }
 
+    /** The next sounding of an unanswered charger alert. */
+    fun schedulePrepRepeat(context: Context, atMs: Long) {
+        Log.i(TAG, "prep repeat: ${java.util.Date(atMs)}")
+        set(context, atMs, ACTION_PREP_REPEAT, REQ_PREP_REPEAT)
+    }
+
     /** One alarm for the moment the quiet period would be over; replaced whenever the phone moves. */
     fun scheduleNapCheck(context: Context, atMs: Long) {
         set(context, atMs, ListeningService.ACTION_NAP_CHECK, REQ_NAP)
@@ -93,10 +100,12 @@ object AutoListenScheduler {
         alarms.cancel(pending(context, ListeningService.ACTION_WATCHDOG, REQ_WATCHDOG))
         alarms.cancel(pending(context, ACTION_DIGEST, REQ_DIGEST))
         alarms.cancel(pending(context, ACTION_PREP, REQ_PREP))
+        alarms.cancel(pending(context, ACTION_PREP_REPEAT, REQ_PREP_REPEAT))
     }
 
     const val ACTION_DIGEST = "app.chrapak.action.DIGEST"
     const val ACTION_PREP = "app.chrapak.action.PREP"
+    const val ACTION_PREP_REPEAT = "app.chrapak.action.PREP_REPEAT"
 
     private fun set(context: Context, atMs: Long, action: String, request: Int) {
         val alarms = context.getSystemService(AlarmManager::class.java)

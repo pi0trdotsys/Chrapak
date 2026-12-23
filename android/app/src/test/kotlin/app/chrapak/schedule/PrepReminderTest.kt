@@ -74,4 +74,18 @@ class PrepReminderTest {
         assertTrue(decision.shouldNotify)
         assertTrue(decision.reason, decision.reason.isNotBlank())
     }
+
+    @Test
+    fun `the alert repeats every ten minutes until the window starts`() {
+        val start = at(23, 0)
+        assertEquals(at(22, 40), PrepReminderRule.nextRepeatMs(at(22, 30), start))
+        assertEquals(start, PrepReminderRule.nextRepeatMs(at(22, 55), start)) // the last one at the start
+        assertEquals(null, PrepReminderRule.nextRepeatMs(start, start))
+    }
+
+    @Test
+    fun `the alert says when listening starts and how much battery is left`() {
+        assertTrue(PrepReminderNotifier.text("00:30", 34).startsWith("Nasłuch zacznie się o 00:30, a bateria ma 34%."))
+        assertTrue(PrepReminderNotifier.text("00:30", null).startsWith("Nasłuch zacznie się o 00:30. Podłącz"))
+    }
 }

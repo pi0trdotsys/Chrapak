@@ -64,6 +64,7 @@ import app.chrapak.schedule.NapSensors
 import app.chrapak.report.NightReport
 import app.chrapak.report.NightStats
 import app.chrapak.schedule.ScheduleMath
+import app.chrapak.schedule.PrepReminderNotifier
 import app.chrapak.schedule.SummaryNotifier
 import app.chrapak.ui.MainActivity
 import app.chrapak.ui.plural
@@ -133,6 +134,7 @@ class ListeningService : Service() {
     override fun onCreate() {
         super.onCreate()
         SnoreBoundary.load(this)
+        registerDailyEvents()
         // The widget only needs to change when something it shows changes, not on every level update.
         scope.launch {
             ListeningState.status
@@ -184,12 +186,38 @@ class ListeningService : Service() {
     }
 
     override fun onDestroy() {
+        dailyReceiver?.let { runCatching { unregisterReceiver(it) } }
+        dailyReceiver = null
         stopNapSensing()
         releaseWakeLock()
         scope.cancel()
         ListeningState.update { it.copy(armed = false, listening = false, levelDb = null) }
         StatusWidget.refresh(applicationContext)
         super.onDestroy()
+    }
+
+    private var dailyReceiver: BroadcastReceiver? = null
+
+    /**
+     * Two moments the night's notifications care about, heard while the service is alive: the first
+     * unlock after a night shows its summary as a banner, and plugging in the charger takes the
+     * evening's charger alert away.
+     */
+    private fun registerDailyEvents() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                when (intent.action) {
+                    Intent.ACTION_USER_PRESENT -> scope.launch(Dispatchers.IO) { runCatching { SummaryNotifier.postOnWake(applicationContext) } }
+                    Intent.ACTION_POWER_CONNECTED -> PrepReminderNotifier.cancel(applicationContext)
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+        }
+        registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        dailyReceiver = receiver
     }
 
     /** Standby on: wait quietly, and start at once if the daily window is already open. */
@@ -451,7 +479,7 @@ class ListeningService : Service() {
             val s = NightReport.stats(candidate, db.events().forNight(candidate.id))
             if (!s.tooShort) { previous = s; break }
         }
-        SummaryNotifier.post(applicationContext, saved, stats, nap = night.isNap(), previous = previous)
+        SummaryNotifier.post(applicationContext, saved, stats, nap = night.isNap(), previous = previous, events = db.events().forNight(saved.id))
     }
 
     @SuppressLint("MissingPermission") // checked in startListening()

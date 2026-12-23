@@ -1,6 +1,10 @@
 package app.chrapak.ui.settings
 
 import android.widget.Toast
+import app.chrapak.schedule.PrepReminderNotifier
+import androidx.compose.material3.TextButton
+import android.provider.Settings
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +46,16 @@ fun NotificationsCard() {
     var digestOn by remember { mutableStateOf(!NotificationPrefs.digestOff(context)) }
     var prepOn by remember { mutableStateOf(!NotificationPrefs.prepOff(context)) }
     var sending by remember { mutableStateOf(false) }
+    // Read again whenever the screen comes back, e.g. from the system's DND access page.
+    var dndAccess by remember { mutableStateOf(PrepReminderNotifier.canBypassDnd(context)) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) dndAccess = PrepReminderNotifier.canBypassDnd(context)
+        }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose { lifecycle.lifecycle.removeObserver(observer) }
+    }
 
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -61,7 +75,7 @@ fun NotificationsCard() {
                 },
             )
             Text(
-                "Po zakończeniu nasłuchu: ile chrapania, jaki wynik, a gdy model nie był pewny — ile nagrań warto przesłuchać.",
+                "Po zakończeniu nasłuchu: ile chrapania, kiedy najwięcej, najdłuższy epizod, głośny oddech osobno, wynik i porównanie z poprzednią nocą. Przychodzi po cichu, a gdy rano pierwszy raz odblokujesz telefon, pokazuje się jako baner.",
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -76,13 +90,13 @@ fun NotificationsCard() {
                 },
             )
             Text(
-                "Liczba nocy, średni wynik i ile nocy było gorszych od poprzedniej. Działa też bez włączonego czuwania.",
+                "Liczba nocy, średni wynik, porównanie z poprzednim tygodniem i najgorsza noc. Działa też bez włączonego czuwania.",
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
 
             Toggle(
-                label = "Przypomnienie o ładowarce (22:30)",
+                label = "Alarm: podłącz ładowarkę",
                 checked = prepOn,
                 onChange = {
                     prepOn = it
@@ -91,10 +105,26 @@ fun NotificationsCard() {
                 },
             )
             Text(
-                "Wieczorem, gdy czuwanie jest włączone, a telefon nie jest ładowany. Akcje: „Włącz teraz” i „Nie dziś”.",
+                "30 minut przed startem nasłuchu, gdy telefon nie jest ładowany: powiadomienie krytyczne z dźwiękiem alarmu (słychać go też w trybie cichym) i wibracją, którego nie da się odsunąć. Powtarza się co 10 minut do startu nasłuchu i znika samo po podłączeniu ładowarki. Przycisk „Nie dziś” wycisza je do rana.",
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    if (dndAccess) "Przebija tryb Nie przeszkadzać." else "W trybie Nie przeszkadzać alarm będzie wyciszony.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (dndAccess) Palette.teal else Palette.amber,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = {
+                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                }) { Text(if (dndAccess) "Zmień" else "Zezwól") }
+            }
+            OutlinedButton(
+                onClick = { PrepReminderNotifier.post(context, repeat = true) },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = prepOn,
+            ) { Text("Sprawdź alarm o ładowarce") }
 
             OutlinedButton(
                 onClick = {
