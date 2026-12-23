@@ -89,4 +89,13 @@ class EpisodeJudgeTest {
             app.chrapak.data.SnoreBoundary.share = app.chrapak.data.SnoreBoundary.DEFAULT_SHARE
         }
     }
+
+    @Test
+    fun `one or two clear windows are too few to call it snoring`() {
+        val v = EpisodeJudge.judge(true, snoring = 0.95f, awake = 0f, rhythm = 0f, snoreShare = 1f, voicedWindows = 2)
+        assertTrue(v.keep)
+        assertEquals("za krótko, by rozstrzygnąć", v.reason)
+        assertEquals(app.chrapak.data.EpisodeKind.UNCERTAIN, app.chrapak.data.kindOf(0.95f, 2, 2))
+        assertEquals(app.chrapak.data.EpisodeKind.SNORING, app.chrapak.data.kindOf(0.95f, 3, 3))
+    }
 }

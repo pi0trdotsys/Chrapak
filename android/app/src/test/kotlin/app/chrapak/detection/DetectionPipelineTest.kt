@@ -54,6 +54,21 @@ class DetectionPipelineTest {
     }
 
     @Test
+    fun `a brief glance at the phone does not drop the episode`() {
+        val events = mutableListOf<DetectedEvent>()
+        val pipeline = DetectionPipeline(DetectionConfig(), classifier(0.9f), startEpochMs = 1_000_000L) { events += it }
+        val signal = night()
+        // In use only for the first 0.2 s of the signal, then put down.
+        val glance = 3_200
+        pipeline.phoneInUse = true
+        pipeline.feed(signal.copyOfRange(0, glance))
+        pipeline.phoneInUse = false
+        pipeline.feed(signal.copyOfRange(glance, signal.size))
+        pipeline.finish()
+        assertEquals(1, events.size)
+    }
+
+    @Test
     fun `an episode the model hears no snoring in is dropped, audio and all`() {
         val (events, pipeline) = run(classifier(0.02f))
         assertEquals(0, events.size)

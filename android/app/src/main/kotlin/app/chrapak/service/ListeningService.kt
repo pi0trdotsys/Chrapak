@@ -37,7 +37,9 @@ import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.data.SessionLog
+import app.chrapak.data.EpisodeKind
 import app.chrapak.data.SnoreBoundary
+import app.chrapak.data.kindOf
 import app.chrapak.data.pruneUncertain
 import app.chrapak.detection.DetectedEvent
 import app.chrapak.detection.DetectionConfig
@@ -506,8 +508,9 @@ class ListeningService : Service() {
                 val id = UUID.randomUUID().toString()
                 val file = File(filesDir, "clips/$nightId/$id.wav")
                 val share = event.voicedWindows?.takeIf { it > 0 }?.let { (event.snoreWins ?: 0).toFloat() / it }
-                val heard = event.confidence >= DetectionConfig.MIN_CONFIDENCE
-                val breathing = heard && share != null && share < SnoreBoundary.share
+                val kind = kindOf(event.confidence, event.snoreWins, event.voicedWindows)
+                val heard = kind != EpisodeKind.UNCERTAIN
+                val breathing = kind == EpisodeKind.BREATHING
                 var keepClip = true
                 if (!heard) {
                     // Only the most likely uncertain episodes of a night are kept for review.

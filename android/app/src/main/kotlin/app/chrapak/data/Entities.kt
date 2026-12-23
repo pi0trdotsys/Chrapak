@@ -69,18 +69,28 @@ val SnoreEventEntity.snoreShare: Float?
  * Recordings from before the snoring/breathing split only have their best score.
  */
 val SnoreEventEntity.kind: EpisodeKind
-    get() {
-        val heard = confidence >= app.chrapak.detection.DetectionConfig.MIN_CONFIDENCE
-        val share = snoreShare
-        return when {
-            falsePositive -> EpisodeKind.FALSE_ALARM
-            userLabel == LABEL_SNORING -> EpisodeKind.SNORING
-            userLabel == LABEL_BREATHING -> EpisodeKind.BREATHING
-            heard && share != null && share < SnoreBoundary.share -> EpisodeKind.BREATHING
-            heard -> EpisodeKind.SNORING
-            else -> EpisodeKind.UNCERTAIN
-        }
+    get() = kindOf(confidence, snoreWins, voicedWindows, userLabel, falsePositive)
+
+/** Fewer windows than this with snoring or breathing clearly heard are too few to tell them apart. */
+const val MIN_VOICED_WINDOWS = 3
+
+/**
+ * The rule behind [kind], also used when an episode is saved. One or two clearly heard windows can
+ * give a "100%" share by chance, so such an episode is uncertain rather than snoring or breathing.
+ */
+fun kindOf(confidence: Float, snoreWins: Int?, voicedWindows: Int?, userLabel: String? = null, falsePositive: Boolean = false): EpisodeKind {
+    val heard = confidence >= app.chrapak.detection.DetectionConfig.MIN_CONFIDENCE
+    val share = voicedWindows?.takeIf { it > 0 }?.let { (snoreWins ?: 0).toFloat() / it }
+    return when {
+        falsePositive -> EpisodeKind.FALSE_ALARM
+        userLabel == LABEL_SNORING -> EpisodeKind.SNORING
+        userLabel == LABEL_BREATHING -> EpisodeKind.BREATHING
+        !heard -> EpisodeKind.UNCERTAIN
+        voicedWindows != null && voicedWindows in 1 until MIN_VOICED_WINDOWS -> EpisodeKind.UNCERTAIN
+        share != null && share < SnoreBoundary.share -> EpisodeKind.BREATHING
+        else -> EpisodeKind.SNORING
     }
+}
 
 /** Counts as snoring in the report. */
 val SnoreEventEntity.isSnoring: Boolean get() = kind == EpisodeKind.SNORING

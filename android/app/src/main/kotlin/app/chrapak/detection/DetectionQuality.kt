@@ -62,13 +62,25 @@ object EpisodeJudge {
      * sleeper confirmed it was breathing. So the best score says little; which class wins does. The
      * line is [app.chrapak.data.SnoreBoundary.share]: 0.6 by default, then fitted to the sleeper's labels.
      */
-    fun judge(hasClassifier: Boolean, snoring: Float, awake: Float, rhythm: Float, snoreShare: Float? = null): EpisodeVerdict {
+    fun judge(
+        hasClassifier: Boolean,
+        snoring: Float,
+        awake: Float,
+        rhythm: Float,
+        snoreShare: Float? = null,
+        voicedWindows: Int? = null,
+    ): EpisodeVerdict {
         if (!hasClassifier) return EpisodeVerdict(true, GATE_ONLY_CONFIDENCE, "brak modelu")
         val dominant = snoreShare == null || snoreShare >= app.chrapak.data.SnoreBoundary.share
+        // Zero clear windows is weak snoring, judged below by its rhythm; one or two are too few to compare.
+        val fewWindows = voicedWindows != null && voicedWindows in 1 until app.chrapak.data.MIN_VOICED_WINDOWS
         return when {
+            awake >= AWAKE_DOMINANT && awake > snoring && snoring < MIN_CONFIDENCE -> EpisodeVerdict(false, snoring, "mowa, telewizja lub muzyka")
+            snoring < DROP_BELOW -> EpisodeVerdict(false, snoring, "model nie słyszy chrapania")
+            // One or two clear windows are too few to tell snoring from breathing: kept for a listen.
+            fewWindows -> EpisodeVerdict(true, snoring, "za krótko, by rozstrzygnąć")
             snoring >= MIN_CONFIDENCE && dominant -> EpisodeVerdict(true, snoring, "model rozpoznał chrapanie")
             awake >= AWAKE_DOMINANT && awake > snoring -> EpisodeVerdict(false, snoring, "mowa, telewizja lub muzyka")
-            snoring < DROP_BELOW -> EpisodeVerdict(false, snoring, "model nie słyszy chrapania")
             // Weak snoring that still beats breathing, in a breathing rhythm: the rhythm tips it.
             dominant && rhythm >= DetectionQuality.RHYTHM_CONFIDENT -> EpisodeVerdict(true, MIN_CONFIDENCE, "słabe chrapanie w rytmie oddechu")
             // Clearly heard but mostly breathing: kept and timed as loud breathing, never counted as snoring.
