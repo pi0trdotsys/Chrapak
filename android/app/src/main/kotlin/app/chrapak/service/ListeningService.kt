@@ -232,6 +232,8 @@ class ListeningService : Service() {
         AutoListenPrefs.setArmed(this, true)
         if (!enterForeground(capturing = job?.isActive == true)) return
         ListeningState.update { it.copy(armed = true) }
+        // Standby runs again: an earlier "not running" alert no longer holds.
+        AutoListenNotifier.cancel(this)
         AutoListenScheduler.reschedule(this)
         startNapSensing()
         if (AutoListenPrefs.scheduleOn(this) && insideWindow() && System.currentTimeMillis() >= suppressWindowUntilMs && job?.isActive != true) {
@@ -793,7 +795,7 @@ class ListeningService : Service() {
             // Typically ForegroundServiceStartNotAllowedException: the system does not allow a microphone
             // service to start from the background. Tell the user instead of failing silently.
             Log.w(TAG, "cannot enter the foreground: ${e.message}")
-            AutoListenNotifier.notifyNotStarted(this)
+            AutoListenNotifier.notifyNotStarted(this, app.chrapak.schedule.StandbyProblem.REFUSED)
             ListeningState.update { it.copy(error = "Android nie pozwolił włączyć nasłuchu w tle.") }
             stopSelf()
             false

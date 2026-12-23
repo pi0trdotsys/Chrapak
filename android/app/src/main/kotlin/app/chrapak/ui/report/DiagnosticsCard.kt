@@ -104,6 +104,14 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
 private fun breakLabel(e: SessionEntry) = when (e.kind) {
     SessionLog.START -> "nasłuch wznowiony (${e.detail})"
     SessionLog.END -> "nasłuch zakończony: ${e.detail}"
+    SessionLog.ALERT -> "powiadomienie: " + when (e.detail) {
+        "UPDATED" -> "czuwanie wyłączone po aktualizacji"
+        "REBOOTED" -> "czuwanie wyłączone po restarcie"
+        "STOPPED_IN_WINDOW" -> "system zatrzymał aplikację w trakcie nocy"
+        "WINDOW_START_FAILED" -> "nasłuch nie wystartował na początku okna"
+        "REFUSED" -> "Android nie pozwolił włączyć mikrofonu w tle"
+        else -> e.detail
+    }
     else -> e.detail
 }
 
