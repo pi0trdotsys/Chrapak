@@ -30,8 +30,9 @@ suspend fun finishNight(nights: NightDao, events: SnoreEventDao, night: NightEnt
  * Closes nights left open by a killed service. The true end is unknown, so the night ends at its
  * last stored event, or at its start if it has none: a lower bound, never a made-up later time.
  */
-suspend fun closeOrphanedNights(nights: NightDao, events: SnoreEventDao) {
+suspend fun closeOrphanedNights(nights: NightDao, events: SnoreEventDao, filesDir: java.io.File) {
     for (night in nights.open()) {
+        judgeNight(events, filesDir, night.id)
         finishNight(nights, events, night, events.lastEventEndMs(night.id) ?: night.sleepStartMs)
     }
 }
@@ -44,10 +45,11 @@ const val UNCERTAIN_KEEP_MS = 7 * 24 * 60 * 60_000L
 /**
  * Removes uncertain episodes older than [UNCERTAIN_KEEP_MS] that nobody kept or marked: every
  * episode the gate catches is saved, so without this the noise of many nights would fill the phone.
- * Starred clips and anything counted as snoring are never touched.
+ * Starred and labelled episodes and anything counted as snoring are never touched. "Uncertain" is
+ * decided by [kind], the same as in the report: a loud episode with too few clear windows is uncertain too.
  */
 suspend fun pruneUncertain(events: SnoreEventDao, filesDir: java.io.File, nowMs: Long) {
-    for (event in events.uncertainBefore(nowMs - UNCERTAIN_KEEP_MS, app.chrapak.detection.DetectionConfig.MIN_CONFIDENCE)) {
+    for (event in events.unreviewedBefore(nowMs - UNCERTAIN_KEEP_MS).filter { it.isUncertain }) {
         event.clipPath?.let { java.io.File(filesDir, it).delete() }
         events.delete(event.id)
     }

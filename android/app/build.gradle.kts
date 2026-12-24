@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.androidx.health.connect)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
 
 // The YAMNet model is not in git (scripts/fetch-yamnet.sh downloads it). Without it the app still

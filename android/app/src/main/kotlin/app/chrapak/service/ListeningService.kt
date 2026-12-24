@@ -37,7 +37,8 @@ import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.data.SessionLog
-import app.chrapak.data.harmonizeBouts
+import app.chrapak.data.BREATHING_CLIPS_WHILE_RECORDING
+import app.chrapak.data.judgeNight
 import app.chrapak.data.trimBreathingClips
 import app.chrapak.data.EpisodeKind
 import app.chrapak.data.SnoreBoundary
@@ -500,13 +501,14 @@ class ListeningService : Service() {
         val sampleRate = config.gate.sampleRate
         val nightId = UUID.randomUUID().toString()
         val startMs = System.currentTimeMillis()
-        closeOrphanedNights(db.nights(), db.events())
+        closeOrphanedNights(db.nights(), db.events(), filesDir)
         val night = NightEntity(id = nightId, sleepStartMs = startMs, sleepEndMs = null, tags = if (startedByNap) NAP_TAG else "")
         // Saved up front: events point at it, and the Tonight and Report screens read it while it is recorded.
         db.nights().insert(night)
 
         val events = Channel<DetectedEvent>(Channel.UNLIMITED)
         val uncertain = UncertainBudget()
+        var breathingClips = 0
         val writer = launch(Dispatchers.IO) {
             for (event in events) {
                 val id = UUID.randomUUID().toString()
@@ -516,7 +518,9 @@ class ListeningService : Service() {
                 val heard = kind != EpisodeKind.UNCERTAIN
                 val breathing = kind == EpisodeKind.BREATHING
                 var keepClip = true
-                if (!heard) {
+                // A clearly heard but brief piece may belong to a stretch, so it waits for the end of the night.
+                val brief = event.confidence >= DetectionConfig.MIN_CONFIDENCE && (event.voicedWindows ?: 0) > 0
+                if (!heard && !brief) {
                     // Only the most likely uncertain episodes of a night are kept for review.
                     when (val drop = uncertain.offer(id, event.confidence)) {
                         null -> Unit
@@ -543,6 +547,10 @@ class ListeningService : Service() {
                         tonality = runCatching { Tonality.of(event.pcm, sampleRate) }.getOrNull(),
                     ),
                 )
+                // Every so often, not on each piece: the pieces least like snoring lose their audio, never their row.
+                if (breathing && ++breathingClips % 20 == 0) {
+                    runCatching { trimBreathingClips(db.events(), filesDir, nightId, BREATHING_CLIPS_WHILE_RECORDING) }
+                }
                 // Only snoring counts on the live notification; breathing and uncertain wait for the report.
                 if (heard && !breathing) {
                     ListeningState.update { it.copy(eventCount = it.eventCount + 1) }
@@ -709,10 +717,7 @@ class ListeningService : Service() {
                 }
                 // Judge each continuous stretch as a whole, then keep audio only for the loud breathing
                 // worth a listen; snoring keeps all of its clips.
-                runCatching {
-                    harmonizeBouts(db.events(), nightId)
-                    trimBreathingClips(db.events(), filesDir, nightId)
-                }
+                runCatching { judgeNight(db.events(), filesDir, nightId) }
                 finishNight(db.nights(), db.events(), night, System.currentTimeMillis())
                 if (db.nights().all().none { it.id == nightId }) {
                     // A trivial session was dropped: its diagnostics go with it.
