@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -33,8 +34,12 @@ import app.chrapak.health.HealthConnectSource
 import app.chrapak.health.NightHealth
 import app.chrapak.health.HealthStatus
 import app.chrapak.health.OriginSummary
+import app.chrapak.service.ListeningState
 import app.chrapak.ui.report.Timeline
 import app.chrapak.ui.theme.Palette
+import app.chrapak.update.UpdateCard
+import app.chrapak.update.UpdateTexts
+import kotlinx.coroutines.flow.map
 
 private const val DAY_MS = 24 * 60 * 60_000L
 
@@ -63,6 +68,20 @@ fun SettingsScreen(health: HealthConnectSource, repo: NightRepository) {
         BatteryCard()
         ThemeCard()
         WidgetCard()
+        Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
+            val listening by remember { ListeningState.status.map { it.listening } }.collectAsState(false)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                UpdateCard(Modifier, remember { UpdateTexts(true) })
+                // The updater ignores its button while a night is being recorded, so the card says why.
+                if (listening) {
+                    Text(
+                        "Trwa nasłuch. Nowe wersje można instalować dopiero po jego zakończeniu.",
+                        color = Palette.mutedForeground,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        }
 
         Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

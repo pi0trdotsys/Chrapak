@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import app.chrapak.export.ClipExporter
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -32,6 +34,7 @@ import app.chrapak.data.NightRepository
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.health.HealthConnectSource
 import app.chrapak.health.NightHealth
+import app.chrapak.service.ListeningState
 import app.chrapak.ui.events.ClipPlayer
 import app.chrapak.ui.events.ClipAnalysisScreen
 import app.chrapak.ui.events.EventsScreen
@@ -39,6 +42,9 @@ import app.chrapak.ui.recordings.RecordingsScreen
 import app.chrapak.ui.report.ReportScreen
 import app.chrapak.ui.settings.SettingsScreen
 import app.chrapak.ui.theme.Palette
+import app.chrapak.update.AppUpdater
+import app.chrapak.update.UpdateHost
+import app.chrapak.update.UpdateTexts
 
 private enum class Tab(val label: String) { NOC("Noc"), RAPORT("Raport"), NAGRANIA("Nagrania"), USTAWIENIA("Ustawienia") }
 
@@ -96,6 +102,10 @@ fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportReques
         }
     }
     DisposableEffect(Unit) { onDispose { player.stop() } }
+
+    // Installing an update stops the app, so nothing is offered or installed while a night is being recorded.
+    LaunchedEffect(Unit) { ListeningState.status.map { it.listening }.distinctUntilChanged().collect { AppUpdater.setBusy(it) } }
+    UpdateHost(remember { UpdateTexts(true) })
 
     BackHandler(enabled = analysing != null) { analysing = null }
     BackHandler(enabled = eventsView != null && analysing == null) {

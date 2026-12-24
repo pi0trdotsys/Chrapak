@@ -188,7 +188,7 @@ Szczegóły i stan prac: [`android/`](android/).
 
 ## Prywatność
 
-Dźwięk jest analizowany na urządzeniu i nie jest nigdzie wysyłany. Dane o śnie, saturacji i tętnie są odczytywane z Health Connect za zgodą użytkownika.
+Dźwięk jest analizowany na urządzeniu i nie jest nigdzie wysyłany. Dane o śnie, saturacji i tętnie są odczytywane z Health Connect za zgodą użytkownika. Aplikacja łączy się z internetem tylko po to, żeby sprawdzić i pobrać nową wersję z GitHuba.
 
 ## Zbudowano w
 
