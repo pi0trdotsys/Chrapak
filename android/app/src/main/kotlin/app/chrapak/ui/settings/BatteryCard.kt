@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.chrapak.tr
 import app.chrapak.ui.theme.Palette
 
 /**
@@ -43,12 +44,12 @@ fun BatteryCard() {
 
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Oszczędzanie baterii", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Oszczędzanie baterii", "Battery saving"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (exempt) {
-                Text("Chrapak jest wyłączony z oszczędzania baterii, więc czuwanie może startować o czasie.", color = Palette.teal)
+                Text(tr("Chrapak jest wyłączony z oszczędzania baterii, więc czuwanie może startować o czasie.", "Chrapak is exempt from battery saving, so standby can start on time."), color = Palette.teal)
             } else {
                 Text(
-                    "Telefon może wstrzymać czuwanie i opóźnić lub zgubić alarm startu. Bez wyjątku automatyczny nasłuch nie jest wiarygodny.",
+                    tr("Telefon może wstrzymać czuwanie i opóźnić lub zgubić alarm startu. Bez wyjątku automatyczny nasłuch nie jest wiarygodny.", "The phone may pause standby and delay or lose the start alarm. Without the exemption automatic listening is not reliable."),
                     color = Palette.amber,
                 )
                 Button(
@@ -56,14 +57,14 @@ fun BatteryCard() {
                         launcher.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Zezwól na pracę w tle") }
+                ) { Text(tr("Zezwól na pracę w tle", "Allow background work")) }
             }
             OutlinedButton(
                 onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Otwórz ustawienia aplikacji") }
+            ) { Text(tr("Otwórz ustawienia aplikacji", "Open the app settings")) }
             Text(
-                "Na Xiaomi (HyperOS) w ustawieniach aplikacji włącz też Autostart i ustaw oszczędzanie baterii na „Bez ograniczeń”.",
+                tr("Na Xiaomi (HyperOS) w ustawieniach aplikacji włącz też Autostart i ustaw oszczędzanie baterii na „Bez ograniczeń”.", "On Xiaomi (HyperOS) also turn on Autostart in the app settings and set battery saving to “No restrictions”."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )

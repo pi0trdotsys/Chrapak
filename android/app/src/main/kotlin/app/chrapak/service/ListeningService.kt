@@ -27,8 +27,10 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import app.chrapak.AppLanguage
 import app.chrapak.R
 import app.chrapak.audio.WavWriter
+import app.chrapak.counted
 import app.chrapak.data.ChrapakDatabase
 import app.chrapak.data.NAP_TAG
 import app.chrapak.data.NightEntity
@@ -71,12 +73,14 @@ import app.chrapak.report.NightStats
 import app.chrapak.schedule.ScheduleMath
 import app.chrapak.schedule.PrepReminderNotifier
 import app.chrapak.schedule.SummaryNotifier
+import app.chrapak.tr
 import app.chrapak.ui.MainActivity
 import app.chrapak.ui.plural
 import app.chrapak.ui.timeLabel
 import app.chrapak.widget.StatusWidget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +150,11 @@ class ListeningService : Service() {
                 .map { listOf(it.listening, it.napChecking, it.armed, it.eventCount) }
                 .distinctUntilChanged()
                 .collect { StatusWidget.refresh(applicationContext) }
+        }
+        scope.launch {
+            AppLanguage.polish.drop(1).collect {
+                if (foregroundStarted) getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(capturing = job?.isActive == true))
+            }
         }
     }
 
@@ -268,7 +277,7 @@ class ListeningService : Service() {
         stopRequested = false
         stopReason = null
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ListeningState.update { it.copy(error = "Brak zgody na użycie mikrofonu.") }
+            ListeningState.update { it.copy(error = tr("Brak zgody na użycie mikrofonu.", "There is no permission to use the microphone.")) }
             if (!foregroundStarted) stopSelf()
             return
         }
@@ -297,7 +306,7 @@ class ListeningService : Service() {
             try {
                 capture()
             } catch (e: Exception) {
-                ListeningState.update { it.copy(error = e.message ?: "Błąd nasłuchu.") }
+                ListeningState.update { it.copy(error = e.message ?: tr("Błąd nasłuchu.", "Listening error.")) }
             } finally {
                 Log.i(AUTO_TAG, "capture ended at ${java.util.Date()}: stopRequested=$stopRequested pastAutoStop=${pastAutoStop()} windowEnded=${windowEnded()}")
                 ListeningState.update { it.copy(listening = false, napChecking = false, levelDb = null) }
@@ -801,7 +810,7 @@ class ListeningService : Service() {
             // service to start from the background. Tell the user instead of failing silently.
             Log.w(TAG, "cannot enter the foreground: ${e.message}")
             AutoListenNotifier.notifyNotStarted(this, app.chrapak.schedule.StandbyProblem.REFUSED)
-            ListeningState.update { it.copy(error = "Android nie pozwolił włączyć nasłuchu w tle.") }
+            ListeningState.update { it.copy(error = tr("Android nie pozwolił włączyć nasłuchu w tle.", "Android did not allow listening in the background.")) }
             stopSelf()
             false
         }
@@ -816,7 +825,7 @@ class ListeningService : Service() {
     private fun buildNotification(capturing: Boolean): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL_ID, tr("Nasłuch chrapania", "Listening for snoring"), NotificationManager.IMPORTANCE_LOW),
         )
         fun action(label: String, action: String, icon: Int, request: Int): Notification.Action {
             val intent = PendingIntent.getService(this, request, Intent(this, ListeningService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)
@@ -829,23 +838,25 @@ class ListeningService : Service() {
             .setContentIntent(open)
         if (capturing && startedByNap && !napConfirmed) {
             // A guess is not shown as a nap: a plain notification, no chip, no progress bar.
-            builder.setContentTitle("Sprawdzam, czy to drzemka")
-                .setContentText("Słucham kilka minut. Potwierdzę po oddechu lub chrapaniu w cichym pokoju.")
-                .addAction(action(getString(R.string.notification_stop), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
+            builder.setContentTitle(tr("Sprawdzam, czy to drzemka", "Checking whether it is a nap"))
+                .setContentText(tr("Słucham kilka minut. Potwierdzę po oddechu lub chrapaniu w cichym pokoju.", "I listen for a few minutes. Breathing or snoring in a quiet room confirms it."))
+                .addAction(action(tr("Zatrzymaj", "Stop"), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
         } else if (capturing) {
             val kind = when {
-                startedByNap -> "Drzemka w toku"
-                startedByWindow -> "Noc w toku"
-                else -> getString(R.string.notification_title)
+                startedByNap -> tr("Drzemka w toku", "Nap in progress")
+                startedByWindow -> tr("Noc w toku", "Night in progress")
+                else -> tr("Nasłuch aktywny", "Listening")
             }
             val events = ListeningState.status.value.eventCount
             val elapsedMs = (System.currentTimeMillis() - captureStartMs).coerceAtLeast(0)
             builder.setContentTitle(kind)
-                .setContentText("od ${timeLabel(captureStartMs)} · " + if (events == 0) "bez chrapania" else "$events ${plural(events, "epizod", "epizody", "epizodów")} chrapania")
+                .setContentText(tr("od ${timeLabel(captureStartMs)} · ", "since ${timeLabel(captureStartMs)} · ") +
+                    if (events == 0) tr("bez chrapania", "no snoring")
+                    else tr("$events ${plural(events, "epizod", "epizody", "epizodów")} chrapania", counted(events, "snoring episode", "snoring episodes")))
                 .setWhen(captureStartMs)
                 .setShowWhen(true)
                 .setUsesChronometer(true)
-                .addAction(action(getString(R.string.notification_stop), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
+                .addAction(action(tr("Zatrzymaj", "Stop"), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
             // Android 16 "Live Updates": the system may promote this ongoing notification to the status bar
             // as a chip with the elapsed time, and show a progress bar toward the end of the window or nap.
             if (Build.VERSION.SDK_INT >= 36) {
@@ -862,11 +873,12 @@ class ListeningService : Service() {
             }
         } else {
             val start = AutoListenPrefs.startMin(this)
-            builder.setContentTitle(getString(R.string.notification_standby_title))
+            builder.setContentTitle(tr("Czuwam", "On standby"))
                 .setContentText(
-                    if (AutoListenPrefs.scheduleOn(this)) getString(R.string.notification_standby_text, ScheduleMath.format(start)) else getString(R.string.notification_standby_no_schedule),
+                    if (AutoListenPrefs.scheduleOn(this)) tr("Nasłuch włączy się o ${ScheduleMath.format(start)}", "Listening starts at ${ScheduleMath.format(start)}")
+                    else tr("Nasłuch włączysz ręcznie lub z kafelka", "Start listening by hand or from the tile"),
                 )
-                .addAction(action(getString(R.string.notification_standby_off), ACTION_DISARM, android.R.drawable.ic_menu_close_clear_cancel, 1))
+                .addAction(action(tr("Wyłącz czuwanie", "Turn off standby"), ACTION_DISARM, android.R.drawable.ic_menu_close_clear_cancel, 1))
         }
         return builder.build()
     }

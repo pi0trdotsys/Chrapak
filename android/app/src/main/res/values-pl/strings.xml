@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Bieżący stan nasłuchu: słucham, czuwam albo wyłączony</string>
+    <string name="widget_preview_title">Czuwam</string>
+    <string name="widget_preview_subtitle">Start o 23:00</string>
+</resources>

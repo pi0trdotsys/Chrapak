@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import app.chrapak.R
 import app.chrapak.service.ListeningService
+import app.chrapak.tr
 import app.chrapak.ui.MainActivity
 
 /**
@@ -65,7 +66,7 @@ fun isCharging(context: Context): Boolean =
  * The evening charger alert. It is meant to be hard to miss: high importance, the alarm sound (heard
  * even in silent mode), long vibration, and it cannot be swiped away. It sounds again every 10
  * minutes until the window starts, and goes away by itself the moment a charger is plugged in or
- * the user taps "Nie dziś". With Do Not Disturb access granted (Settings), it breaks through DND too.
+ * the user taps tr("Nie dziś", "Not today"). With Do Not Disturb access granted (Settings), it breaks through DND too.
  */
 object PrepReminderNotifier {
     internal const val NOTIFICATION_ID = 5
@@ -89,8 +90,12 @@ object PrepReminderNotifier {
 
     /** Text of the alert, with the battery level when known. Pure for tests. */
     fun text(startLabel: String, batteryPercent: Int?): String =
-        "Nasłuch zacznie się o $startLabel" + (batteryPercent?.let { ", a bateria ma $it%" } ?: "") +
-            ". Podłącz ładowarkę i połóż telefon przy łóżku: bez zasilania system może przerwać nasłuch w nocy."
+        tr("Nasłuch zacznie się o $startLabel", "Listening starts at $startLabel") +
+            (batteryPercent?.let { tr(", a bateria ma $it%", " and the battery is at $it%") } ?: "") +
+            tr(
+                ". Podłącz ładowarkę i połóż telefon przy łóżku: bez zasilania system może przerwać nasłuch w nocy.",
+                ". Plug in the charger and put the phone by the bed: without power the system may stop listening at night.",
+            )
 
     fun post(context: Context, repeat: Boolean = false) {
         if (NotificationPrefs.prepOff(context)) return
@@ -101,8 +106,8 @@ object PrepReminderNotifier {
         val dnd = canBypassDnd(context)
         val id = channelId(dnd)
         manager.createNotificationChannel(
-            NotificationChannel(id, "Ładowarka przed nocą", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Alarm przed nocą, gdy telefon nie jest podłączony do ładowarki."
+            NotificationChannel(id, tr("Ładowarka przed nocą", "Charger before the night"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = tr("Alarm przed nocą, gdy telefon nie jest podłączony do ładowarki.", "An alarm before the night when the phone is not on the charger.")
                 setSound(
                     android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
                     android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build(),
@@ -130,7 +135,7 @@ object PrepReminderNotifier {
             NOTIFICATION_ID,
             Notification.Builder(context, id)
                 .setSmallIcon(R.drawable.ic_stat_chrapak)
-                .setContentTitle("Podłącz telefon do ładowarki")
+                .setContentTitle(tr("Podłącz telefon do ładowarki", "Plug in the charger"))
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
                 .setCategory(Notification.CATEGORY_ALARM)
@@ -140,7 +145,7 @@ object PrepReminderNotifier {
                 .setOngoing(true)
                 .setOnlyAlertOnce(false)
                 .setContentIntent(open)
-                .addAction(0, "Nie dziś", skip)
+                .addAction(0, tr("Nie dziś", "Not today"), skip)
                 .build(),
         )
     }

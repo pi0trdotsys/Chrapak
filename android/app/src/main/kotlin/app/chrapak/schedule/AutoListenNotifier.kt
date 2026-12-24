@@ -9,6 +9,7 @@ import android.content.Intent
 import app.chrapak.R
 import app.chrapak.data.SessionLog
 import app.chrapak.service.ListeningState
+import app.chrapak.tr
 import app.chrapak.ui.MainActivity
 
 /** Why standby or listening is not running, each with the wording that is true for it. */
@@ -40,16 +41,16 @@ object AutoListenNotifier {
 
     /** Title and text for each problem; [startLabel] is the window start, e.g. "00:30". Pure for tests. */
     fun texts(problem: StandbyProblem, startLabel: String): Pair<String, String> = when (problem) {
-        StandbyProblem.UPDATED -> "Czuwanie wyłączone po aktualizacji" to
-            "Aktualizacja Chrapaka zatrzymała czuwanie, a Android pozwala je wznowić dopiero po otwarciu aplikacji. Otwórz Chrapak przed nocą."
-        StandbyProblem.REBOOTED -> "Czuwanie wyłączone po restarcie" to
-            "Po restarcie telefonu Android pozwala wznowić czuwanie dopiero po otwarciu Chrapaka. Otwórz aplikację przed nocą."
-        StandbyProblem.STOPPED_IN_WINDOW -> "Nasłuch nie działa" to
-            "System zatrzymał Chrapaka w trakcie nocy, prawdopodobnie przez oszczędzanie baterii. Otwórz aplikację, a nasłuch wróci, i sprawdź wyjątek od oszczędzania baterii w Ustawieniach."
-        StandbyProblem.WINDOW_START_FAILED -> "Nasłuch nie wystartował o $startLabel" to
-            "Nie udało się włączyć nasłuchu na początku okna. Otwórz Chrapak, aby go uruchomić."
-        StandbyProblem.REFUSED -> "Nasłuch nie wystartował" to
-            "Android nie pozwolił włączyć mikrofonu w tle. Otwórz Chrapak, aby wznowić czuwanie."
+        StandbyProblem.UPDATED -> tr("Czuwanie wyłączone po aktualizacji", "Standby is off after an update") to
+            tr("Aktualizacja Chrapaka zatrzymała czuwanie, a Android pozwala je wznowić dopiero po otwarciu aplikacji. Otwórz Chrapak przed nocą.", "The update stopped standby, and Android lets it resume only once you open the app. Open Chrapak before the night.")
+        StandbyProblem.REBOOTED -> tr("Czuwanie wyłączone po restarcie", "Standby is off after a restart") to
+            tr("Po restarcie telefonu Android pozwala wznowić czuwanie dopiero po otwarciu Chrapaka. Otwórz aplikację przed nocą.", "After a restart Android lets standby resume only once you open Chrapak. Open the app before the night.")
+        StandbyProblem.STOPPED_IN_WINDOW -> tr("Nasłuch nie działa", "Listening is not running") to
+            tr("System zatrzymał Chrapaka w trakcie nocy, prawdopodobnie przez oszczędzanie baterii. Otwórz aplikację, a nasłuch wróci, i sprawdź wyjątek od oszczędzania baterii w Ustawieniach.", "The system stopped Chrapak during the night, probably to save battery. Open the app to resume listening, and check the battery saving exemption in Settings.")
+        StandbyProblem.WINDOW_START_FAILED -> tr("Nasłuch nie wystartował o $startLabel", "Listening did not start at $startLabel") to
+            tr("Nie udało się włączyć nasłuchu na początku okna. Otwórz Chrapak, aby go uruchomić.", "Listening could not be started on schedule. Open Chrapak to start it.")
+        StandbyProblem.REFUSED -> tr("Nasłuch nie wystartował", "Listening did not start") to
+            tr("Android nie pozwolił włączyć mikrofonu w tle. Otwórz Chrapak, aby wznowić czuwanie.", "Android did not allow the microphone in the background. Open Chrapak to resume standby.")
     }
 
     /** Whether a problem is worth telling: not when standby is already running again. */
@@ -62,7 +63,7 @@ object AutoListenNotifier {
         val start = AutoListenPrefs.startMin(context).let { "%02d:%02d".format(it / 60, it % 60) }
         val (title, text) = texts(problem, start)
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, context.getString(R.string.tile_label), NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Chrapak", NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(
             NOTIFICATION_ID,

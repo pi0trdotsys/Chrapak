@@ -39,16 +39,19 @@ import app.chrapak.data.isBreathing
 import app.chrapak.data.isSnoring
 import app.chrapak.data.isUncertain
 import app.chrapak.health.NightHealth
+import app.chrapak.tr
 import app.chrapak.ui.theme.Palette
 import app.chrapak.ui.timeLabel
 import kotlinx.coroutines.launch
 
-private enum class Filter(val label: String) {
-    SNORING("Chrapanie"),
-    BREATHING("Głośny oddech"),
-    UNCERTAIN("Niepewne"),
-    STARRED("Zachowane"),
-    FALSE("Fałszywe"),
+private enum class Filter(private val pl: String, private val en: String) {
+    SNORING("Chrapanie", "Snoring"),
+    BREATHING("Głośny oddech", "Loud breathing"),
+    UNCERTAIN("Niepewne", "Uncertain"),
+    STARRED("Zachowane", "Kept"),
+    FALSE("Fałszywe", "False");
+
+    val label: String get() = tr(pl, en)
 }
 
 private fun Filter.accepts(e: SnoreEventEntity) = when (this) {
@@ -70,8 +73,8 @@ fun EventsScreen(
     onAnalyze: (SnoreEventEntity) -> Unit,
     onSave: (SnoreEventEntity) -> Unit,
     onShare: (SnoreEventEntity) -> Unit,
-    backLabel: String = "‹ Raport",
-    title: String = "Nagrania chrapania",
+    backLabel: String = tr("‹ Raport", "‹ Report"),
+    title: String = tr("Nagrania chrapania", "Snoring clips"),
 ) {
     val scope = rememberCoroutineScope()
     var filter by rememberSaveable { mutableStateOf(Filter.SNORING) }
@@ -94,7 +97,7 @@ fun EventsScreen(
         }
         if (filter == Filter.BREATHING && shown.isNotEmpty()) {
             Text(
-                "Model wyraźnie słyszał te dźwięki, ale oddech wygrywał z chrapaniem częściej, niż pozwala granica. Nie liczą się do wyniku. Jeśli któryś to jednak chrapanie, oceń go: granica dopasuje się do Twoich ocen.",
+                tr("Model wyraźnie słyszał te dźwięki, ale oddech wygrywał z chrapaniem częściej, niż pozwala granica. Nie liczą się do wyniku. Jeśli któryś to jednak chrapanie, oceń go: granica dopasuje się do Twoich ocen.", "The model heard these sounds clearly, but breathing beat snoring more often than the boundary allows. They do not count towards the score. If one of them is snoring after all, rate it: the boundary adapts to your ratings."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(bottom = 10.dp),
@@ -102,14 +105,14 @@ fun EventsScreen(
         }
         if (filter == Filter.UNCERTAIN && shown.isNotEmpty()) {
             Text(
-                "Dźwięki, które przeszły przez bramkę, ale model nie był pewny, że to chrapanie. Nie liczą się do wyniku. Po 7 dniach znikają, chyba że je zachowasz.",
+                tr("Dźwięki, które przeszły przez bramkę, ale model nie był pewny, że to chrapanie. Nie liczą się do wyniku. Po 7 dniach znikają, chyba że je zachowasz.", "Sounds that crossed the threshold, but the model was not sure they were snoring. They do not count towards the score. They disappear after 7 days unless you keep them."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
         }
         if (shown.isEmpty()) {
-            Text("Brak nagrań w tym widoku.", color = Palette.mutedForeground)
+            Text(tr("Brak nagrań w tym widoku.", "No clips in this view."), color = Palette.mutedForeground)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(shown, key = { it.id }) { event ->
@@ -125,14 +128,14 @@ fun EventsScreen(
                             OutlinedButton(onClick = {
                                 player.stop()
                                 onAnalyze(event)
-                            }, enabled = file != null) { Text("Analiza") }
+                            }, enabled = file != null) { Text(tr("Analiza", "Analysis")) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             TextButton(onClick = { scope.launch { repo.setStarred(event, !event.starred); onChanged() } }) {
-                                Text(if (event.starred) "Odepnij" else "Zachowaj")
+                                Text(if (event.starred) tr("Odepnij", "Unpin") else tr("Zachowaj", "Keep"))
                             }
                             TextButton(onClick = { scope.launch { repo.setFalsePositive(event, !event.falsePositive); onChanged() } }) {
-                                Text(if (event.falsePositive) "Przywróć" else "Fałszywy")
+                                Text(if (event.falsePositive) tr("Przywróć", "Restore") else tr("Fałszywy", "False"))
                             }
                             MoreMenu(
                                 hasFile = file != null,
@@ -154,16 +157,16 @@ fun EventsScreen(
     pendingDelete?.let { event ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Usunąć nagranie?") },
-            text = { Text("Epizod o ${timeLabel(event.startMs)} i jego plik audio zostaną usunięte. Tej operacji nie można cofnąć.") },
+            title = { Text(tr("Usunąć nagranie?", "Delete the clip?")) },
+            text = { Text(tr("Epizod o ${timeLabel(event.startMs)} i jego plik audio zostaną usunięte. Tej operacji nie można cofnąć.", "The episode at ${timeLabel(event.startMs)} and its audio file will be deleted. This cannot be undone.")) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDelete = null
                     if (player.playingId == event.id) player.stop()
                     scope.launch { repo.delete(event); onChanged() }
-                }) { Text("Usuń", color = Palette.destructive) }
+                }) { Text(tr("Usuń", "Delete"), color = Palette.destructive) }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Anuluj") } },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(tr("Anuluj", "Cancel")) } },
         )
     }
 }
@@ -173,11 +176,11 @@ fun EventsScreen(
 private fun MoreMenu(hasFile: Boolean, onSave: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) { Text("Więcej") }
+        TextButton(onClick = { open = true }) { Text(tr("Więcej", "More")) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Udostępnij") }, enabled = hasFile, onClick = { open = false; onShare() })
-            DropdownMenuItem(text = { Text("Zapisz w plikach") }, enabled = hasFile, onClick = { open = false; onSave() })
-            DropdownMenuItem(text = { Text("Usuń", color = Palette.destructive) }, onClick = { open = false; onDelete() })
+            DropdownMenuItem(text = { Text(tr("Udostępnij", "Share")) }, enabled = hasFile, onClick = { open = false; onShare() })
+            DropdownMenuItem(text = { Text(tr("Zapisz w plikach", "Save to files")) }, enabled = hasFile, onClick = { open = false; onSave() })
+            DropdownMenuItem(text = { Text(tr("Usuń", "Delete"), color = Palette.destructive) }, onClick = { open = false; onDelete() })
         }
     }
 }
@@ -186,16 +189,16 @@ private fun MoreMenu(hasFile: Boolean, onSave: () -> Unit, onShare: () -> Unit, 
 @Composable
 private fun LabelRow(event: SnoreEventEntity, onLabel: (String?) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text("To:", style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
+        Text(tr("To:", "This is:"), style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
         FilterChip(
             selected = event.userLabel == LABEL_SNORING,
             onClick = { onLabel(if (event.userLabel == LABEL_SNORING) null else LABEL_SNORING) },
-            label = { Text("chrapanie") },
+            label = { Text(tr("chrapanie", "snoring")) },
         )
         FilterChip(
             selected = event.userLabel == LABEL_BREATHING,
             onClick = { onLabel(if (event.userLabel == LABEL_BREATHING) null else LABEL_BREATHING) },
-            label = { Text("oddech") },
+            label = { Text(tr("oddech", "breathing")) },
         )
     }
 }

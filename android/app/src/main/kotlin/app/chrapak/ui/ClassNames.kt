@@ -1,5 +1,7 @@
 package app.chrapak.ui
 
+import app.chrapak.AppLanguage
+
 /** Polish names for the sounds YAMNet reports most often in a bedroom; any other label stays as the model gives it. */
 private val POLISH = mapOf(
     "Silence" to "Cisza",
@@ -34,4 +36,5 @@ private val POLISH = mapOf(
     "Fart" to "Odgłos jelit",
 )
 
-fun classNamePl(label: String): String = POLISH[label] ?: label
+/** The model names sounds in English; Polish comes from the list above. */
+fun className(label: String): String = if (AppLanguage.polish.value) POLISH[label] ?: label else label

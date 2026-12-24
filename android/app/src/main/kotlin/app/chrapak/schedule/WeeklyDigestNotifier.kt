@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import app.chrapak.R
 import app.chrapak.data.ChrapakDatabase
+import app.chrapak.tr
 import app.chrapak.ui.EXTRA_OPEN_REPORT
 import app.chrapak.ui.MainActivity
 
@@ -32,7 +33,7 @@ object WeeklyDigestNotifier {
         val digest = WeeklyDigestBuilder.build(nights, eventsByNight, nowMs)
         if (digest.isEmpty) return false
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Tygodniowe podsumowanie", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, tr("Tygodniowe podsumowanie", "Weekly summary"), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             context,
             10,
@@ -44,7 +45,7 @@ object WeeklyDigestNotifier {
             NOTIFICATION_ID,
             Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_chrapak)
-                .setContentTitle(context.getString(R.string.notification_digest_title))
+                .setContentTitle(tr("Tydzień chrapania", "Your week of snoring"))
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
                 .setContentIntent(open)

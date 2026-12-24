@@ -8,6 +8,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import app.chrapak.service.ListeningService
 import app.chrapak.service.ListeningState
+import app.chrapak.tr
 import app.chrapak.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +50,7 @@ class ChrapakTileService : TileService() {
         val tile = qsTile ?: return
         tile.state = if (listening) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = "Chrapak"
-        tile.subtitle = if (listening) "Nasłuch aktywny" else "Drzemka"
+        tile.subtitle = if (listening) tr("Nasłuch aktywny", "Listening") else tr("Drzemka", "Nap")
         tile.updateTile()
     }
 }

@@ -31,6 +31,7 @@ import app.chrapak.schedule.AutoListenPrefs
 import app.chrapak.schedule.AutoListenScheduler
 import app.chrapak.schedule.NotificationPrefs
 import app.chrapak.schedule.WeeklyDigestNotifier
+import app.chrapak.tr
 import app.chrapak.ui.theme.Palette
 import kotlinx.coroutines.launch
 
@@ -59,15 +60,15 @@ fun NotificationsCard() {
 
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Powiadomienia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Powiadomienia", "Notifications"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "Wszystkie są lokalne: nic nie wychodzi z telefonu. Możesz je wyłączyć tutaj albo w systemowych ustawieniach Androida.",
+                tr("Wszystkie są lokalne: nic nie wychodzi z telefonu. Możesz je wyłączyć tutaj albo w systemowych ustawieniach Androida.", "All of them are local: nothing leaves the phone. You can turn them off here or in the Android settings."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
 
             Toggle(
-                label = "Podsumowanie po nocy",
+                label = tr("Podsumowanie po nocy", "Summary after the night"),
                 checked = summaryOn,
                 onChange = {
                     summaryOn = it
@@ -75,13 +76,13 @@ fun NotificationsCard() {
                 },
             )
             Text(
-                "Po zakończeniu nasłuchu: ile chrapania, kiedy najwięcej, najdłuższy epizod, głośny oddech osobno, wynik i porównanie z poprzednią nocą. Przychodzi po cichu, a gdy rano pierwszy raz odblokujesz telefon, pokazuje się jako baner.",
+                tr("Po zakończeniu nasłuchu: ile chrapania, kiedy najwięcej, najdłuższy epizod, głośny oddech osobno, wynik i porównanie z poprzednią nocą. Przychodzi po cichu, a gdy rano pierwszy raz odblokujesz telefon, pokazuje się jako baner.", "When listening ends: how much snoring and when the most, the longest episode, loud breathing apart, the score and how it compares with the night before. It arrives silently and shows as a banner when you first unlock the phone in the morning."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
 
             Toggle(
-                label = "Tygodniowe podsumowanie (niedziela 10:00)",
+                label = tr("Tygodniowe podsumowanie (niedziela 10:00)", "Weekly summary (Sunday 10:00)"),
                 checked = digestOn,
                 onChange = {
                     digestOn = it
@@ -90,13 +91,13 @@ fun NotificationsCard() {
                 },
             )
             Text(
-                "Liczba nocy, średni wynik, porównanie z poprzednim tygodniem i najgorsza noc. Działa też bez włączonego czuwania.",
+                tr("Liczba nocy, średni wynik, porównanie z poprzednim tygodniem i najgorsza noc. Działa też bez włączonego czuwania.", "The number of nights, the average score, how it compares with the week before, and the worst night. Works without standby too."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
 
             Toggle(
-                label = "Alarm: podłącz ładowarkę",
+                label = tr("Alarm: podłącz ładowarkę", "Alarm: plug in the charger"),
                 checked = prepOn,
                 onChange = {
                     prepOn = it
@@ -105,26 +106,26 @@ fun NotificationsCard() {
                 },
             )
             Text(
-                "30 minut przed startem nasłuchu, gdy telefon nie jest ładowany: powiadomienie krytyczne z dźwiękiem alarmu (słychać go też w trybie cichym) i wibracją, którego nie da się odsunąć. Powtarza się co 10 minut do startu nasłuchu i znika samo po podłączeniu ładowarki. Przycisk „Nie dziś” wycisza je do rana.",
+                tr("30 minut przed startem nasłuchu, gdy telefon nie jest ładowany: powiadomienie krytyczne z dźwiękiem alarmu (słychać go też w trybie cichym) i wibracją, którego nie da się odsunąć. Powtarza się co 10 minut do startu nasłuchu i znika samo po podłączeniu ładowarki. Przycisk „Nie dziś” wycisza je do rana.", "30 minutes before listening starts, when the phone is not charging: a critical notification with the alarm sound (heard even in silent mode) and vibration that cannot be swiped away. It repeats every 10 minutes until listening starts and disappears once you plug in the charger. “Not today” silences it until the morning."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    if (dndAccess) "Przebija tryb Nie przeszkadzać." else "W trybie Nie przeszkadzać alarm będzie wyciszony.",
+                    if (dndAccess) tr("Przebija tryb Nie przeszkadzać.", "Gets through Do Not Disturb.") else tr("W trybie Nie przeszkadzać alarm będzie wyciszony.", "Do Not Disturb will silence the alarm."),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (dndAccess) Palette.teal else Palette.amber,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = {
                     context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                }) { Text(if (dndAccess) "Zmień" else "Zezwól") }
+                }) { Text(if (dndAccess) tr("Zmień", "Change") else tr("Zezwól", "Allow")) }
             }
             OutlinedButton(
                 onClick = { PrepReminderNotifier.post(context, repeat = true) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = prepOn,
-            ) { Text("Sprawdź alarm o ładowarce") }
+            ) { Text(tr("Sprawdź alarm o ładowarce", "Test the charger alarm")) }
 
             OutlinedButton(
                 onClick = {
@@ -134,14 +135,14 @@ fun NotificationsCard() {
                         sending = false
                         Toast.makeText(
                             context,
-                            if (shown) "Wysłano podsumowanie" else "Brak nocy z ostatniego tygodnia",
+                            if (shown) tr("Wysłano podsumowanie", "Summary sent") else tr("Brak nocy z ostatniego tygodnia", "No nights in the last week"),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !sending,
-            ) { Text(if (sending) "Wysyłam…" else "Wyślij podsumowanie testowe") }
+            ) { Text(if (sending) tr("Wysyłam…", "Sending…") else tr("Wyślij podsumowanie testowe", "Send a test summary")) }
         }
     }
 }

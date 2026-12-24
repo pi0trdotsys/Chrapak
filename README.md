@@ -20,7 +20,7 @@
 
 Put your phone by the bed and go to sleep. Chrapak, an app for Android, listens through the night, saves short clips of the snoring, and has a report ready in the morning. The sound is analysed on the phone and is not sent anywhere.
 
-If your ring or band writes to Health Connect, the report shows the snoring next to your sleep stages, blood oxygen (SpO₂) and heart rate. The app is in Polish only. This repository also holds its [interactive mockup](docs/mockup.md), which runs in a browser.
+If your ring or band writes to Health Connect, the report shows the snoring next to your sleep stages, blood oxygen (SpO₂) and heart rate. The app speaks English and Polish, like your phone or as you pick in the settings. This repository also holds its [interactive mockup](docs/mockup.md), which runs in a browser.
 
 ## Screenshots
 
@@ -67,10 +67,10 @@ The Night screen and the report, from the left: Dark, Light, Material You, Ember
 ### Install
 
 1. On a phone with Android 8 or newer, download the APK from the [latest release](https://github.com/pi0trdotsys/Chrapak/releases/latest) and open it. The first time, Android asks you to allow installing it.
-2. Open Chrapak, tap **Rozpocznij nasłuch** (start listening), and allow the microphone and the notifications.
-3. To have it start by itself, go to **Ustawienia** (settings), turn on **Automatyczny nasłuch** (automatic listening) and set your hours.
-4. In the same place, under **Oszczędzanie baterii** (battery saving), tap **Zezwól na pracę w tle** (allow background work). On a Xiaomi or POCO phone also turn on Autostart and set the battery to no restrictions. Without this the phone can delay or skip the start.
-5. Plug the phone in and put it by the bed. **Kalibracja pokoju** (room calibration) in the settings helps in a very quiet bedroom.
+2. Open Chrapak, tap **Start listening**, and allow the microphone and the notifications.
+3. To have it start by itself, go to **Settings**, turn on **Automatic listening** and set your hours.
+4. In the same place, under **Battery saving**, tap **Allow background work**. On a Xiaomi or POCO phone also turn on Autostart and set the battery to no restrictions. Without this the phone can delay or skip the start.
+5. Plug the phone in and put it by the bed. **Room calibration** in the settings helps in a very quiet bedroom.
 
 ### Update
 

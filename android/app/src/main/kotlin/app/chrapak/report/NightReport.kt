@@ -8,6 +8,7 @@ import app.chrapak.data.isUncertain
 import app.chrapak.health.SleepStageType
 import app.chrapak.health.StageSegment
 import app.chrapak.health.VitalPoint
+import app.chrapak.tr
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -116,10 +117,10 @@ object NightReport {
     }
 
     fun scoreLabel(score: Int, tooShort: Boolean = false) = when {
-        tooShort -> "Za krótka"
-        score < 40 -> "Lekkie"
-        score < 70 -> "Umiarkowane"
-        else -> "Silne"
+        tooShort -> tr("Za krótka", "Too short")
+        score < 40 -> tr("Lekkie", "Light")
+        score < 70 -> tr("Umiarkowane", "Moderate")
+        else -> tr("Silne", "Heavy")
     }
 
     fun stageAt(stages: List<StageSegment>, ms: Long): SleepStageType? =
