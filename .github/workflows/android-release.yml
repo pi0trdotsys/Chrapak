@@ -6,7 +6,8 @@
 #   CHRAPAK_KEYSTORE_PASSWORD its password (store and key use the same one)
 # The first step only checks that both are set (names, never values) and fails early with the missing
 # names. Besides the APK the release gets a CycloneDX SBOM (chrapak-X.Y.Z.sbom.cdx.json) and a build
-# provenance attestation for the APK (verify: android/README.md, "Weryfikacja wydania").
+# provenance attestation for the APK (verify: android/README.md, "Weryfikacja wydania"), which is also
+# attached as chrapak-X.Y.Z.intoto.jsonl.
 name: Android release
 
 on:
@@ -106,6 +107,7 @@ jobs:
         run: ./scripts/build-release.sh
 
       - name: Provenance attestation for the APK
+        id: provenance
         if: env.TAG != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -115,13 +117,16 @@ jobs:
         if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          PROVENANCE: ${{ steps.provenance.outputs.bundle-path }}
         run: |
           sbom="dist/chrapak-${TAG#v}.sbom.cdx.json"
           cp "$RUNNER_TEMP/sbom.cdx.json" "$sbom"
+          provenance="dist/chrapak-${TAG#v}.intoto.jsonl"
+          cp "$PROVENANCE" "$provenance"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/*.apk "$sbom" --clobber
+            gh release upload "$TAG" dist/*.apk "$sbom" "$provenance" --clobber
           else
-            gh release create "$TAG" dist/*.apk "$sbom" --title "Chrapak ${TAG#v}" --generate-notes
+            gh release create "$TAG" dist/*.apk "$sbom" "$provenance" --title "Chrapak ${TAG#v}" --generate-notes
           fi
 
       - name: Keep the APK as a build artifact
