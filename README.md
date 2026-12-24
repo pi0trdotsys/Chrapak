@@ -188,7 +188,7 @@ Details and the state of the work: [`android/`](android/).
 
 ## Privacy
 
-Audio is analysed on the device and is not sent anywhere. Sleep, saturation and heart rate data are read from Health Connect with the user's consent. The app uses the internet for one thing only: to check for a new version on GitHub and download it.
+Audio is analysed on the device and is not sent anywhere. Sleep, saturation and heart rate data are read from Health Connect with the user's consent.
 
 ## Built with
 
