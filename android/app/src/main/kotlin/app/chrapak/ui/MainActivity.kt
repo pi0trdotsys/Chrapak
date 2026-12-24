@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        showAppSplash()
         super.onCreate(savedInstanceState)
         ThemeState.load(applicationContext)
         app.chrapak.data.SnoreBoundary.load(applicationContext)

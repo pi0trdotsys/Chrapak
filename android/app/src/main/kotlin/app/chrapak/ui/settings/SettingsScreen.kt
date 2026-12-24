@@ -130,6 +130,6 @@ fun SettingsScreen(health: HealthConnectSource, repo: NightRepository) {
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        StudioBadge(color = Palette.mutedForeground)
     }
 }
