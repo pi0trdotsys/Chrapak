@@ -24,18 +24,18 @@ Jeśli Twój pierścień albo opaska zapisuje dane w Health Connect, raport poka
 
 ## Zrzuty ekranu
 
-| ![Ekran Noc podczas nasłuchu: okrągły przycisk zatrzymania, czas i poziom dźwięku w pokoju](docs/screens/noc-nasluch.png) | ![Ekran Raport: wynik, czas chrapania, część nocy i liczba epizodów](docs/screens/raport.png) | ![Analiza jednego nagrania: przebieg z zaznaczonymi 12 chrapnięciami, rytm i najdłuższa przerwa](docs/screens/analiza.png) |
+| ![Ekran Noc podczas nasłuchu: okrągły przycisk zatrzymania, czas i poziom dźwięku w pokoju](docs/screens/noc-nasluch.png) | ![Ekran Raport: wynik, czas chrapania, część nocy i liczba epizodów](docs/screens/raport.png) | ![Analiza jednego nagrania: przebieg z zaznaczonymi 26 chrapnięciami, rytm i najdłuższa przerwa](docs/screens/analiza.png) |
 |:---:|:---:|:---:|
 | Nasłuch | Poranny raport | Analiza jednego nagrania |
 
 <details>
 <summary>Więcej ekranów</summary>
 
-| ![Ekran Noc w czuwaniu: nasłuch włączy się sam o 23:00](docs/screens/noc-spoczynek.png) | ![Lista kontrolna przed nocą: mikrofon, powiadomienia, wyjątek od oszczędzania baterii, ładowarka](docs/screens/noc-gotowosc.png) | ![Oś czasu nagrania i najdłuższy epizod](docs/screens/raport-os-czasu.png) |
+| ![Ekran Noc w czuwaniu: nasłuch włączy się sam o 23:00](docs/screens/noc-spoczynek.png) | ![Lista kontrolna przed nocą: mikrofon, powiadomienia, wyjątek od oszczędzania baterii, ładowarka](docs/screens/noc-gotowosc.png) | ![Oś czasu nocy: fazy snu, chrapanie, głośny oddech, SpO₂ i tętno](docs/screens/raport-os-czasu.png) |
 |:---:|:---:|:---:|
 | Czuwanie | Lista kontrolna przed nocą | Oś czasu i wnioski |
-| ![Lista nagrań z przyciskami: odtwórz, analiza, zachowaj, usuń](docs/screens/nagrania.png) | ![Co usłyszał model YAMNet: szansa na chrapanie sekunda po sekundzie i najczęstsze dźwięki](docs/screens/analiza-model.png) | ![Ustawienia automatycznego nasłuchu: godziny i wykrywanie drzemek](docs/screens/ustawienia.png) |
-| Nagrania | Co usłyszał model | Automatyczny nasłuch |
+| ![Lista nagrań z przyciskami: odtwórz, analiza, zachowaj, usuń](docs/screens/nagrania.png) | ![Wszystkie noce z liczbą epizodów i miejscem, które zajmują](docs/screens/nagrania-archiwum.png) | ![Ustawienia automatycznego nasłuchu: godziny i wykrywanie drzemek](docs/screens/ustawienia.png) |
+| Nagrania | Wszystkie noce | Automatyczny nasłuch |
 | ![Lista siedmiu motywów w ustawieniach](docs/screens/ustawienia-wyglad.png) | ![Widżet w czterech stanach: wyłączony, czuwam, sprawdzam, nasłuch](docs/screens/widget-stany.png) | ![Chip z ikoną księżyca i czasem w pasku stanu](docs/screens/live-update-chip.png) |
 | Motywy w ustawieniach | Widżet | Stan na żywo, Android 16 lub nowszy |
 
@@ -47,7 +47,7 @@ Ekran Noc i raport, od lewej: Ciemny, Jasny, Material You, Żar, Las i Czerń OL
 
 </details>
 
-*Zrzuty z telefonu z listopada 2026, z kilkuminutowej próby z naśladowanym chrapaniem, więc to nie jest prawdziwa noc. Od tego czasu aplikacja się zmieniła: tak krótkie nagranie nie dostaje już wyniku. Widżet i chip w pasku stanu pochodzą z emulatora, więc na telefonie mogą wyglądać trochę inaczej.*
+*Zrzuty z Pixela 8 Pro z grudnia 2026. Noc, nagrania i dane z pierścienia są wymyślone. Widżet i chip w pasku stanu pochodzą z emulatora, więc na telefonie mogą wyglądać trochę inaczej.*
 
 ## Funkcje
 
