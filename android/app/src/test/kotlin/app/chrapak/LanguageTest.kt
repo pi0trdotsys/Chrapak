@@ -36,6 +36,13 @@ class LanguageTest {
         assertEquals("java.io.IOException", recordedText("java.io.IOException"))
     }
 
+    /** Without this action a widget of an app that is not running keeps the old language. */
+    @Test
+    fun widgetHearsAboutALanguageChange() {
+        val widget = File("src/main/AndroidManifest.xml").readText().substringAfter("\".widget.StatusWidgetProvider\"").substringBefore("</receiver>")
+        assertTrue(widget, "android.intent.action.LOCALE_CHANGED" in widget)
+    }
+
     /** Every reason the detection can save has its English. */
     @Test
     fun everySavedReasonHasEnglish() {
