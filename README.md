@@ -74,7 +74,7 @@ The Night screen and the report, from the left: Dark, Light, Material You, Ember
 
 ### Update
 
-Download the newer APK from the [releases](https://github.com/pi0trdotsys/Chrapak/releases/latest) and open it. Your recordings and settings stay. Only versions older than 1.9.0 have to be uninstalled first, which deletes the recordings: they were signed with different keys. From the first version after 1.10.0 the app also shows new versions by itself and installs them when you agree.
+Download the newer APK from the [releases](https://github.com/pi0trdotsys/Chrapak/releases/latest) and open it. Your recordings and settings stay. Only versions older than 1.9.0 have to be uninstalled first, which deletes the recordings: they were signed with different keys. From the first version after 1.10.0 the app also shows new versions by itself and installs them when you agree. About once a day it checks in the background too, and sends one notification per version, with the list of changes and an **Update** button; a switch in the **Updates** section turns it off. Nothing is shown or installed while a night is being recorded.
 
 ### Check where the file comes from
 
@@ -133,7 +133,7 @@ The mockup is in Polish. Its screens, the themes and the instructions for runnin
 
 ## Privacy
 
-- **No account, no ads and no analytics.** Versions up to 1.10.0 do not even ask Android for access to the internet. Newer ones use it for one thing only: to look for a new version on GitHub and download it.
+- **No account, no ads and no analytics.** Versions up to 1.10.0 do not even ask Android for access to the internet. Newer ones use it for one thing only: to look for a new version on GitHub (when you open the app and about once a day in the background) and download it.
 - **Recordings stay in the app's private storage.** Android's own backup does not include them, and uninstalling the app deletes them. A clip leaves the app only when you share it or save it as a file.
 - **Health data is only read, never written,** and only with your consent. You can withdraw it in Health Connect.
 
