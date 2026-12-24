@@ -6,7 +6,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import app.chrapak.AppLanguage
 import app.chrapak.export.ClipExporter
+import app.chrapak.tr
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -32,6 +38,7 @@ import app.chrapak.data.NightRepository
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.health.HealthConnectSource
 import app.chrapak.health.NightHealth
+import app.chrapak.service.ListeningState
 import app.chrapak.ui.events.ClipPlayer
 import app.chrapak.ui.events.ClipAnalysisScreen
 import app.chrapak.ui.events.EventsScreen
@@ -39,8 +46,15 @@ import app.chrapak.ui.recordings.RecordingsScreen
 import app.chrapak.ui.report.ReportScreen
 import app.chrapak.ui.settings.SettingsScreen
 import app.chrapak.ui.theme.Palette
+import app.chrapak.update.AppUpdater
+import app.chrapak.update.UpdateHost
+import app.chrapak.update.UpdateTexts
 
-private enum class Tab(val label: String) { NOC("Noc"), RAPORT("Raport"), NAGRANIA("Nagrania"), USTAWIENIA("Ustawienia") }
+private enum class Tab(private val pl: String, private val en: String) {
+    NOC("Noc", "Night"), RAPORT("Raport", "Report"), NAGRANIA("Nagrania", "Recordings"), USTAWIENIA("Ustawienia", "Settings");
+
+    val label: String get() = tr(pl, en)
+}
 
 /** A night's clip list, opened from the report or from the Recordings tab. */
 private data class EventsView(
@@ -49,6 +63,21 @@ private data class EventsView(
     val health: NightHealth,
     val backLabel: String,
 )
+
+private var watchingRecordings = false
+
+/**
+ * Installing an update stops the app, so nothing is offered or installed while a night is being recorded.
+ * The watch goes on after the screen is closed: the schedule, a notification or the tile can start a recording
+ * while an update is still being downloaded.
+ */
+private fun keepUpdatesAwayFromRecordings() {
+    if (watchingRecordings) return
+    watchingRecordings = true
+    CoroutineScope(Dispatchers.Main.immediate).launch {
+        ListeningState.status.map { it.listening }.distinctUntilChanged().collect { AppUpdater.setBusy(it) }
+    }
+}
 
 @Composable
 fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportRequest: Int = 0, openRecordingsRequest: Int = 0) {
@@ -68,7 +97,7 @@ fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportReques
         if (uri != null && clip != null) {
             scope.launch {
                 val ok = ClipExporter.copyTo(context, clip, uri)
-                Toast.makeText(context, if (ok) "Zapisano nagranie" else "Nie udało się zapisać nagrania", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, if (ok) tr("Zapisano nagranie", "Clip saved") else tr("Nie udało się zapisać nagrania", "Could not save the clip"), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -96,6 +125,9 @@ fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportReques
         }
     }
     DisposableEffect(Unit) { onDispose { player.stop() } }
+
+    LaunchedEffect(Unit) { keepUpdatesAwayFromRecordings() }
+    UpdateHost(remember { UpdateTexts(AppLanguage.polish.value) })
 
     BackHandler(enabled = analysing != null) { analysing = null }
     BackHandler(enabled = eventsView != null && analysing == null) {
@@ -156,7 +188,7 @@ fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportReques
                 tab == Tab.NAGRANIA -> RecordingsScreen(repo, version, onOpenNight = { item ->
                     scope.launch {
                         val h = runCatching { repo.health(item.night, item.events) }.getOrElse { NightHealth(emptyList(), emptyList(), emptyList()) }
-                        eventsView = EventsView(item.night.id, item.events, h, "‹ Nagrania")
+                        eventsView = EventsView(item.night.id, item.events, h, tr("‹ Nagrania", "‹ Recordings"))
                     }
                 })
                 else -> ReportScreen(
@@ -165,7 +197,7 @@ fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportReques
                     version = version,
                     player = player,
                     onNightChange = { nightId = it },
-                    onOpenEvents = { e, h -> eventsView = EventsView(e.firstOrNull()?.nightId ?: nightId.orEmpty(), e, h, "‹ Raport") },
+                    onOpenEvents = { e, h -> eventsView = EventsView(e.firstOrNull()?.nightId ?: nightId.orEmpty(), e, h, tr("‹ Raport", "‹ Report")) },
                     onChanged = { version++ },
                     onAnalyze = { analysing = it },
                 )

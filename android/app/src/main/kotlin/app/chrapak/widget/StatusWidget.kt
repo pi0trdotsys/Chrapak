@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.SizeF
 import android.widget.RemoteViews
+import app.chrapak.AppLanguage
 import app.chrapak.R
 import app.chrapak.schedule.AutoListenPrefs
 import app.chrapak.service.ListeningState
@@ -87,6 +88,14 @@ object StatusWidget {
 }
 
 class StatusWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == Intent.ACTION_LOCALE_CHANGED) {
+            AppLanguage.refresh(context)
+            StatusWidget.refresh(context)
+        }
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         StatusWidget.refresh(context)
     }

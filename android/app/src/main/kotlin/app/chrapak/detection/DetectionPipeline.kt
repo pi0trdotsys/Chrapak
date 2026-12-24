@@ -30,6 +30,9 @@ interface SnoreClassifier {
 /** Probabilities (0..1) from one window of audio, as far as the nap decision needs them. */
 data class NapEvidence(val awake: Float, val snoring: Float, val breathing: Float)
 
+/** An episode in which the phone was in use for this share of its time or more is dropped. */
+const val PHONE_USE_DROP_SHARE = 0.2f
+
 /** How many classes per episode the diagnostics keep. */
 const val TOP_CLASSES = 3
 
@@ -127,6 +130,8 @@ class DetectionPipeline(
      */
     var phoneInUse: Boolean = false
     private var episodeTouchedUse = false
+    private var episodeFrames = 0
+    private var episodeUseFrames = 0
 
     /** Every episode the gate closed, kept or dropped, with the decision. For the night's diagnostics. */
     var onJudged: ((JudgedEpisode) -> Unit)? = null
@@ -211,7 +216,13 @@ class DetectionPipeline(
         if (!wasOpen && segmenter.isOpen) openClip(frameStartMs + frameMs)
         else if (wasOpen) appendToClip()
 
-        if (segmenter.isOpen && phoneInUse) episodeTouchedUse = true
+        if (segmenter.isOpen) {
+            episodeFrames++
+            if (phoneInUse) {
+                episodeTouchedUse = true
+                episodeUseFrames++
+            }
+        }
         if (!phoneInUse) {
             if (result.active && segmenter.isOpen) classifyIfDue(frameStartMs)
             // The last active frame may fall between two cadence points: classify its tail once,
@@ -235,6 +246,8 @@ class DetectionPipeline(
         classMax.clear()
         scoreCount = 0
         episodeTouchedUse = phoneInUse
+        episodeFrames = 0
+        episodeUseFrames = 0
     }
 
     private fun appendToClip() {
@@ -274,12 +287,16 @@ class DetectionPipeline(
 
     private fun close(segment: SnoreSegment?) {
         if (segment != null) {
-            val verdict = if (episodeTouchedUse) EpisodeVerdict(false, scoreMax, "telefon w użyciu") else EpisodeJudge.judge(
+            // A glance at the phone does not sink a whole minute of snoring: only a substantial share of
+            // use does. The windows during use were never classified, so the rest is judged on its own.
+            val mostlyInUse = episodeTouchedUse && (scoreCount == 0 || episodeUseFrames >= episodeFrames * PHONE_USE_DROP_SHARE)
+            val verdict = if (mostlyInUse) EpisodeVerdict(false, scoreMax, "telefon w użyciu") else EpisodeJudge.judge(
                 hasClassifier = classifier != null,
                 snoring = if (scoreCount == 0) 0f else scoreMax,
                 awake = awakeMax,
                 rhythm = segment.rhythm.score,
                 snoreShare = if (voicedWindows == 0) null else snoreWins.toFloat() / voicedWindows,
+                voicedWindows = if (classifier == null) null else voicedWindows,
             )
             onJudged?.invoke(
                 JudgedEpisode(

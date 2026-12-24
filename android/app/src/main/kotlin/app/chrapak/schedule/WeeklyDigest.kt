@@ -1,11 +1,13 @@
 package app.chrapak.schedule
 
+import app.chrapak.counted
 import app.chrapak.data.NightEntity
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.data.isNap
 import app.chrapak.data.isSnoring
 import app.chrapak.report.NightReport
 import app.chrapak.report.NightStats
+import app.chrapak.tr
 import app.chrapak.ui.plural
 import kotlin.math.roundToInt
 
@@ -74,25 +76,26 @@ object WeeklyDigestBuilder {
      */
     fun line(digest: WeeklyDigest, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): String {
         if (digest.isEmpty || digest.nightCount == 0) return ""
-        val nights = "${digest.nightCount} ${plural(digest.nightCount, "noc", "noce", "nocy")}"
-        val avg = digest.averageScore ?: return "$nights · za krótkie na wynik"
+        val nights = tr("${digest.nightCount} ${plural(digest.nightCount, "noc", "noce", "nocy")}", counted(digest.nightCount, "night", "nights"))
+        val avg = digest.averageScore ?: return tr("$nights · za krótkie na wynik", "$nights · too short for a score")
         val trend = digest.previousAverageScore?.let { prev ->
             val word = when {
-                avg <= prev - 10 -> "lepiej niż"
-                avg >= prev + 10 -> "gorzej niż"
-                else -> "podobnie jak"
+                avg <= prev - 10 -> tr("lepiej niż", "better than")
+                avg >= prev + 10 -> tr("gorzej niż", "worse than")
+                else -> tr("podobnie jak", "about the same as")
             }
-            " ($word tydzień wcześniej: $prev/100)"
+            tr(" ($word tydzień wcześniej: $prev/100)", " ($word the week before: $prev/100)")
         } ?: ""
         val worst = if (digest.worstStartMs != null && digest.worstScore != null && digest.nightCount > 1)
-            " · najgorsza noc: ${dayLabel(digest.worstStartMs, zone)}, ${digest.worstScore}/100" else ""
-        return "$nights · średni wynik $avg/100$trend$worst"
+            dayLabel(digest.worstStartMs, zone).let { tr(" · najgorsza noc: $it, ${digest.worstScore}/100", " · worst night: $it, ${digest.worstScore}/100") } else ""
+        return tr("$nights · średni wynik $avg/100$trend$worst", "$nights · average score $avg/100$trend$worst")
     }
 
     private fun average(scores: List<Int>): Int? =
         if (scores.isEmpty()) null else (scores.sum().toDouble() / scores.size).roundToInt()
 
-    private val dayNames = listOf("poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela")
+    private val dayNames
+        get() = tr("poniedziałek wtorek środa czwartek piątek sobota niedziela", "Monday Tuesday Wednesday Thursday Friday Saturday Sunday").split(' ')
 
     /** The evening a night began on: a night started at 1:00 on Tuesday belongs to Monday. */
     private fun dayLabel(startMs: Long, zone: java.time.ZoneId): String {

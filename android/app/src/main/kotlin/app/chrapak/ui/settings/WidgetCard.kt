@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.chrapak.service.ListeningState
+import app.chrapak.tr
 import app.chrapak.ui.theme.Palette
 import app.chrapak.widget.StatusWidget
 
@@ -41,9 +42,9 @@ fun WidgetCard() {
 
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Widżet na ekran główny", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Widżet na ekran główny", "Home screen widget"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "Pokazuje, czy słucham, czuwam albo jestem wyłączony. Dotknięcie otwiera aplikację. Ma rozmiary 1×1 i 2×1.",
+                tr("Pokazuje, czy słucham, czuwam albo jestem wyłączony. Dotknięcie otwiera aplikację. Ma rozmiary 1×1 i 2×1.", "Shows whether I am listening, on standby or off. A tap opens the app. Sizes: 1×1 and 2×1."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -53,11 +54,11 @@ fun WidgetCard() {
             }
             Button(
                 onClick = {
-                    message = if (StatusWidget.requestPin(context)) "Potwierdź dodanie w oknie ekranu głównego."
-                    else "Ten ekran główny nie pozwala dodać widżetu z aplikacji. Dodaj go z menu widżetów, szukając „Chrapak”."
+                    message = if (StatusWidget.requestPin(context)) tr("Potwierdź dodanie w oknie ekranu głównego.", "Confirm in the home screen window.")
+                    else tr("Ten ekran główny nie pozwala dodać widżetu z aplikacji. Dodaj go z menu widżetów, szukając „Chrapak”.", "This home screen does not let apps add widgets. Add it from the widget menu: look for “Chrapak”.")
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Dodaj na ekran główny") }
+            ) { Text(tr("Dodaj na ekran główny", "Add to the home screen")) }
             message?.let { Text(it, color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall) }
         }
     }

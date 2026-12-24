@@ -22,18 +22,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.chrapak.AppLanguage
+import app.chrapak.counted
 import app.chrapak.data.NightEntity
 import app.chrapak.data.NightRepository
 import app.chrapak.data.SessionEntry
 import app.chrapak.data.SessionLog
+import app.chrapak.data.recordedText
 import app.chrapak.detection.NightDiagnostics
-import app.chrapak.ui.classNamePl
+import app.chrapak.tr
+import app.chrapak.ui.className
 import app.chrapak.ui.durationLabel
 import app.chrapak.ui.events.ClipPlayer
 import app.chrapak.ui.plural
 import app.chrapak.ui.theme.Palette
 import app.chrapak.ui.timeLabel
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -52,12 +55,12 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Diagnostyka nagrania", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { open = !open }) { Text(if (open) "Zwiń" else "Pokaż") }
+                Text(tr("Diagnostyka nagrania", "Recording diagnostics"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { open = !open }) { Text(if (open) tr("Zwiń", "Hide") else tr("Pokaż", "Show")) }
             }
             Text(verdict(d), style = MaterialTheme.typography.bodyMedium)
             if (breaks.isNotEmpty()) {
-                Text("Przerwy w nasłuchu", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(tr("Przerwy w nasłuchu", "Breaks in listening"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 breaks.forEach { e ->
                     Text("${timeLabel(e.atMs)} · ${breakLabel(e)}", color = Palette.amber, style = MaterialTheme.typography.bodySmall)
                 }
@@ -70,8 +73,8 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
                     }
                 }
                 if (d.clips.isNotEmpty()) {
-                    Text("Odrzucone dźwięki (tryb diagnostyczny)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                    Text("Posłuchaj: jeśli któryś to chrapanie, model go przeoczył.", color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Odrzucone dźwięki (tryb diagnostyczny)", "Dropped sounds (diagnostic mode)"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                    Text(tr("Posłuchaj: jeśli któryś to chrapanie, model go przeoczył.", "Have a listen: if one of them is snoring, the model missed it."), color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
                     d.clips.sortedBy { it.startMs }.forEach { clip ->
                         val file = repo.diagnosticClip(night.id, clip.file)
                         val id = "diag-${night.id}-${clip.file}"
@@ -81,10 +84,10 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
                             }
                             Column(Modifier.weight(1f)) {
                                 Text("${timeLabel(clip.startMs)} · ${durationLabel(clip.durationMs)}", style = MaterialTheme.typography.bodyMedium)
-                                Text("${clip.reason} · chrapanie ${score(clip.snoring)} · mowa/TV ${score(clip.awake)}", color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
+                                Text(tr("${clip.reason} · chrapanie ${score(clip.snoring)} · mowa/TV ${score(clip.awake)}", "${recordedText(clip.reason)} · snoring ${score(clip.snoring)} · speech/TV ${score(clip.awake)}"), color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
                                 if (clip.topClasses.isNotEmpty()) {
                                     Text(
-                                        "Model słyszał: " + clip.topClasses.joinToString(", ") { (label, p) -> "${classNamePl(label)} ${(p * 100).roundToInt()}%" },
+                                        tr("Model słyszał: ", "The model heard: ") + clip.topClasses.joinToString(", ") { (label, p) -> "${className(label)} ${(p * 100).roundToInt()}%" },
                                         color = Palette.mutedForeground,
                                         style = MaterialTheme.typography.bodySmall,
                                     )
@@ -102,12 +105,20 @@ fun DiagnosticsCard(repo: NightRepository, night: NightEntity, player: ClipPlaye
 }
 
 private fun breakLabel(e: SessionEntry) = when (e.kind) {
-    SessionLog.START -> "nasłuch wznowiony (${e.detail})"
-    SessionLog.END -> "nasłuch zakończony: ${e.detail}"
-    else -> e.detail
+    SessionLog.START -> tr("nasłuch wznowiony (${e.detail})", "listening resumed (${recordedText(e.detail)})")
+    SessionLog.END -> tr("nasłuch zakończony: ${e.detail}", "listening ended: ${recordedText(e.detail)}")
+    SessionLog.ALERT -> tr("powiadomienie: ", "notification: ") + when (e.detail) {
+        "UPDATED" -> tr("czuwanie wyłączone po aktualizacji", "standby off after an update")
+        "REBOOTED" -> tr("czuwanie wyłączone po restarcie", "standby off after a restart")
+        "STOPPED_IN_WINDOW" -> tr("system zatrzymał aplikację w trakcie nocy", "the system stopped the app during the night")
+        "WINDOW_START_FAILED" -> tr("nasłuch nie wystartował na początku okna", "listening did not start on schedule")
+        "REFUSED" -> tr("Android nie pozwolił włączyć mikrofonu w tle", "Android did not allow the microphone in the background")
+        else -> recordedText(e.detail)
+    }
+    else -> recordedText(e.detail)
 }
 
-private fun score(v: Float) = String.format(Locale.forLanguageTag("pl"), "%.2f", v)
+private fun score(v: Float) = String.format(AppLanguage.locale, "%.2f", v)
 private fun db(v: Float?) = v?.let { "${it.roundToInt()} dBFS" } ?: "–"
 
 /** One sentence that says what most likely happened. */
@@ -120,13 +131,18 @@ internal fun verdict(d: NightDiagnostics.Parsed): String {
     val noSnoring = d.dropped["model nie słyszy chrapania"] ?: 0
     val best = d.float("bestDroppedSnoring") ?: 0f
     return when {
-        d.string("classifierLoaded") == "false" -> "Model YAMNet się nie wczytał: zapisuje się wszystko, co przejdzie próg, bez oceny."
-        listened < 10 * 60_000L -> "Nasłuch trwał tylko ${durationLabel(listened)} (${d.string("endReason") ?: "przerwany"})."
-        listened > 0 && inUse > listened / 2 -> "Przez większość czasu telefon był w użyciu (ekran, dźwięk lub rozmowa), więc dźwięki były pomijane."
-        gateOpen < 0.005f && dropped + counted == 0 -> "Próg prawie się nie otwierał: w pokoju było bardzo cicho albo próg jest za wysoki dla tego miejsca."
-        counted == 0 && noSnoring > 0 && best < 0.05f -> "Próg łapał dźwięki, ale model w żadnym nie usłyszał chrapania (najwyżej ${score(best)})."
-        counted == 0 && best >= 0.05f -> "Model słyszał coś podobnego do chrapania, ale poniżej progu (najwyżej ${score(best)}). Warto nagrać noc w trybie diagnostycznym."
-        else -> "${counted} ${plural(counted, "epizod", "epizody", "epizodów")} policzonych, ${dropped} ${plural(dropped, "dźwięk odrzucony", "dźwięki odrzucone", "dźwięków odrzuconych")}."
+        d.string("classifierLoaded") == "false" -> tr("Model YAMNet się nie wczytał: zapisuje się wszystko, co przejdzie próg, bez oceny.", "The YAMNet model did not load: everything above the threshold is saved, without a verdict.")
+        listened < 10 * 60_000L -> recordedText(d.string("endReason") ?: "przerwany").let { why ->
+            tr("Nasłuch trwał tylko ${durationLabel(listened)} ($why).", "Listening lasted only ${durationLabel(listened)} ($why).")
+        }
+        listened > 0 && inUse > listened / 2 -> tr("Przez większość czasu telefon był w użyciu (ekran, dźwięk lub rozmowa), więc dźwięki były pomijane.", "The phone was in use most of the time (screen, sound or a call), so sounds were skipped.")
+        gateOpen < 0.005f && dropped + counted == 0 -> tr("Próg prawie się nie otwierał: w pokoju było bardzo cicho albo próg jest za wysoki dla tego miejsca.", "The threshold was hardly ever crossed: the room was very quiet, or the threshold is too high for this place.")
+        counted == 0 && noSnoring > 0 && best < 0.05f -> tr("Próg łapał dźwięki, ale model w żadnym nie usłyszał chrapania (najwyżej ${score(best)}).", "The threshold caught sounds, but the model heard no snoring in any of them (${score(best)} at most).")
+        counted == 0 && best >= 0.05f -> tr("Model słyszał coś podobnego do chrapania, ale poniżej progu (najwyżej ${score(best)}). Warto nagrać noc w trybie diagnostycznym.", "The model heard something like snoring, but below its limit (${score(best)} at most). Try recording a night in diagnostic mode.")
+        else -> tr(
+            "${counted} ${plural(counted, "epizod", "epizody", "epizodów")} policzonych, ${dropped} ${plural(dropped, "dźwięk odrzucony", "dźwięki odrzucone", "dźwięków odrzuconych")}.",
+            "${app.chrapak.counted(counted, "episode", "episodes")} counted, ${counted(dropped, "sound", "sounds")} dropped.",
+        )
     }
 }
 
@@ -134,29 +150,29 @@ internal fun lines(d: NightDiagnostics.Parsed): List<Pair<String, String>> {
     val frames = d.long("frames")
     val gateOpen = if (frames == 0L) 0f else d.long("activeFrames") * 100f / frames
     val buckets = d.scoreBuckets
-    val bucketText = if (buckets.size == 6) listOf("0", "0,02", "0,05", "0,1", "0,3", "0,5").zip(buckets).joinToString(" · ") { (edge, n) -> "≥$edge: $n" } else "–"
+    val bucketText = if (buckets.size == 6) tr("0|0,02|0,05|0,1|0,3|0,5", "0|0.02|0.05|0.1|0.3|0.5").split('|').zip(buckets).joinToString(" · ") { (edge, n) -> "≥$edge: $n" } else "–"
     return buildList {
-        add("Nasłuch" to durationLabel(d.long("listenedMs")))
-        if (d.long("micDownMs") > 0) add("Mikrofon niedostępny" to durationLabel(d.long("micDownMs")))
-        add("Telefon w użyciu" to durationLabel(d.long("phoneInUseMs")) +
-            d.inUseBy.entries.joinToString(prefix = if (d.inUseBy.isEmpty()) "" else " (", postfix = if (d.inUseBy.isEmpty()) "" else ")") { (why, ms) -> "$why ${durationLabel(ms)}" })
-        add("Koniec" to (d.string("endReason") ?: "przerwany (system zamknął aplikację?)"))
-        add("Mikrofon" to (d.string("micSource") ?: "–"))
-        add("Model" to if (d.string("classifierLoaded") == "true") "działa" else "nie wczytał się")
-        add("Próg bramki" to db(d.float("thresholdDb")))
-        add("Szum pokoju (mediana)" to db(d.float("floorMedianDb")))
-        add("Głośne chwile (90. percentyl)" to db(d.float("peakP90Db")))
-        add("Próg otwarty" to String.format(Locale.forLanguageTag("pl"), "%.1f%% czasu", gateOpen))
-        add("Policzone jako chrapanie" to "${d.int("counted")}")
-        add("Niepewne" to "${d.int("uncertain")}")
-        d.dropped.forEach { (reason, n) -> add("Odrzucone: $reason" to "$n") }
-        add("Za krótkie" to "${d.int("tooShort")}")
+        add(tr("Nasłuch", "Listening") to durationLabel(d.long("listenedMs")))
+        if (d.long("micDownMs") > 0) add(tr("Mikrofon niedostępny", "Microphone unavailable") to durationLabel(d.long("micDownMs")))
+        add(tr("Telefon w użyciu", "Phone in use") to durationLabel(d.long("phoneInUseMs")) +
+            d.inUseBy.entries.joinToString(prefix = if (d.inUseBy.isEmpty()) "" else " (", postfix = if (d.inUseBy.isEmpty()) "" else ")") { (why, ms) -> "${recordedText(why)} ${durationLabel(ms)}" })
+        add(tr("Koniec", "End") to (d.string("endReason")?.let(::recordedText) ?: tr("przerwany (system zamknął aplikację?)", "interrupted (did the system close the app?)")))
+        add(tr("Mikrofon", "Microphone") to (d.string("micSource") ?: "–"))
+        add("Model" to if (d.string("classifierLoaded") == "true") tr("działa", "works") else tr("nie wczytał się", "did not load"))
+        add(tr("Próg bramki", "Gate threshold") to db(d.float("thresholdDb")))
+        add(tr("Szum pokoju (mediana)", "Room noise (median)") to db(d.float("floorMedianDb")))
+        add(tr("Głośne chwile (90. percentyl)", "Loud moments (90th percentile)") to db(d.float("peakP90Db")))
+        add(tr("Próg otwarty", "Threshold crossed") to String.format(AppLanguage.locale, tr("%.1f%% czasu", "%.1f%% of the time"), gateOpen))
+        add(tr("Policzone jako chrapanie", "Counted as snoring") to "${d.int("counted")}")
+        add(tr("Niepewne", "Uncertain") to "${d.int("uncertain")}")
+        d.dropped.forEach { (reason, n) -> add(tr("Odrzucone: $reason", "Dropped: ${recordedText(reason)}") to "$n") }
+        add(tr("Za krótkie", "Too short") to "${d.int("tooShort")}")
         if (d.droppedHeard.isNotEmpty()) {
             val heard = d.droppedHeard.entries.sortedByDescending { it.value }.take(6)
-            add("Co słyszał model w odrzuconych" to heard.joinToString(", ") { (label, n) -> "${classNamePl(label)} $n" })
+            add(tr("Co słyszał model w odrzuconych", "What the model heard in the dropped ones") to heard.joinToString(", ") { (label, n) -> "${className(label)} $n" })
         }
         val best = d.float("bestDroppedSnoring") ?: 0f
-        if (best > 0f) add("Najwyższa ocena wśród odrzuconych" to "${score(best)} o ${timeLabel(d.long("bestDroppedAtMs"))}")
-        add("Oceny chrapania" to bucketText)
+        if (best > 0f) add(tr("Najwyższa ocena wśród odrzuconych", "Highest score among the dropped") to tr("${score(best)} o ${timeLabel(d.long("bestDroppedAtMs"))}", "${score(best)} at ${timeLabel(d.long("bestDroppedAtMs"))}"))
+        add(tr("Oceny chrapania", "Snoring scores") to bucketText)
     }
 }

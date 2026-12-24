@@ -1,16 +1,17 @@
 package app.chrapak.ui
 
+import app.chrapak.AppLanguage
 import app.chrapak.health.SleepStageType
+import app.chrapak.tr
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private val pl: Locale = Locale.forLanguageTag("pl-PL")
-private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", pl)
-private val timeSecondsFormat = DateTimeFormatter.ofPattern("HH:mm:ss", pl)
-private val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", pl)
+private val timeFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+private val timeSecondsFormat = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
+private val dateFormat get() = DateTimeFormatter.ofPattern("d MMMM yyyy", AppLanguage.locale)
 
 fun timeLabel(ms: Long): String = timeFormat.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
 
@@ -35,13 +36,13 @@ fun durationLabel(ms: Long): String {
 
 fun dbLabel(db: Float): String = "${db.roundToInt()} dBFS"
 
-fun decimal(value: Double): String = String.format(pl, "%.1f", value)
+fun decimal(value: Double): String = String.format(AppLanguage.locale, "%.1f", value)
 
 fun stageLabel(stage: SleepStageType): String = when (stage) {
-    SleepStageType.AWAKE -> "Czuwanie"
+    SleepStageType.AWAKE -> tr("Czuwanie", "Awake")
     SleepStageType.REM -> "REM"
-    SleepStageType.LIGHT -> "Lekki sen"
-    SleepStageType.DEEP -> "Głęboki sen"
+    SleepStageType.LIGHT -> tr("Lekki sen", "Light sleep")
+    SleepStageType.DEEP -> tr("Głęboki sen", "Deep sleep")
 }
 
 /** Polish noun form for [n]: `plural(1, "nagranie", "nagrania", "nagrań")`. */

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import app.chrapak.tr
 
 /**
  * Every colour the app draws with. Screens read them through [Palette], so switching a theme
@@ -173,14 +174,17 @@ object Palette {
 }
 
 /** What the user can pick in Settings. */
-enum class ThemeChoice(val label: String, val description: String) {
-    SYSTEM("Systemowy", "Jasny w dzień, ciemny w nocy, zgodnie z telefonem"),
-    LIGHT("Jasny", "Papierowe tło, fioletowy akcent. Do porannego raportu"),
-    DARK("Ciemny", "Granat i fiolet. Domyślny"),
-    MATERIAL_YOU("Material You", "Kolory z tapety telefonu (Android 12+)"),
-    EMBER("Żar", "Ciepły brąz i róż, mało niebieskiego światła"),
-    FOREST("Las", "Głęboka zieleń i szałwia"),
-    OLED("Czerń OLED", "Czysta czerń, oszczędza baterię na ekranie OLED"),
+enum class ThemeChoice(private val pl: Pair<String, String>, private val en: Pair<String, String>) {
+    SYSTEM("Systemowy" to "Jasny w dzień, ciemny w nocy, zgodnie z telefonem", "System" to "Light by day, dark at night, like the phone"),
+    LIGHT("Jasny" to "Papierowe tło, fioletowy akcent. Do porannego raportu", "Light" to "A paper background with a violet accent. For the morning report"),
+    DARK("Ciemny" to "Granat i fiolet. Domyślny", "Dark" to "Navy and violet. The default"),
+    MATERIAL_YOU("Material You" to "Kolory z tapety telefonu (Android 12+)", "Material You" to "Colours from the wallpaper (Android 12+)"),
+    EMBER("Żar" to "Ciepły brąz i róż, mało niebieskiego światła", "Ember" to "Warm brown and pink, little blue light"),
+    FOREST("Las" to "Głęboka zieleń i szałwia", "Forest" to "Deep green and sage"),
+    OLED("Czerń OLED" to "Czysta czerń, oszczędza baterię na ekranie OLED", "OLED black" to "Pure black, saves battery on an OLED screen");
+
+    val label: String get() = tr(pl.first, en.first)
+    val description: String get() = tr(pl.second, en.second)
 }
 
 /** The chosen theme, kept in memory for recomposition and in preferences across launches. */

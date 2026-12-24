@@ -1,4 +1,5 @@
 [versions]
+coreSplashscreen = "1.2.0"
 agp = "9.2.1"
 kotlin = "2.2.20"
 ksp = "2.3.14"
@@ -9,8 +10,10 @@ coroutines = "1.10.2"
 litert = "1.4.1"
 healthConnect = "1.1.0"
 junit = "4.13.2"
+robolectric = "4.14.1"
 
 [libraries]
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
@@ -23,6 +26,7 @@ androidx-room-compiler = { group = "androidx.room", name = "room-compiler", vers
 litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
 androidx-health-connect = { group = "androidx.health.connect", name = "connect-client", version.ref = "healthConnect" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

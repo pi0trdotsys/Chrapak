@@ -1,12 +1,15 @@
 package app.chrapak.detection
 
 import android.content.Context
+import app.chrapak.tr
 
 /** Sensitivity presets: how aggressively the gate detects activity. */
-enum class Sensitivity(val label: String, val marginDb: Float, val absoluteMinDb: Float, val minActiveMs: Long, val minEventMs: Long) {
-    LOW("Niska", 10f, -68f, 2000L, 4000L),
-    MEDIUM("Średnia", 8f, -74f, 1500L, 3000L),
-    HIGH("Wysoka", 5f, -80f, 1000L, 2000L),
+enum class Sensitivity(private val pl: String, private val en: String, val marginDb: Float, val absoluteMinDb: Float, val minActiveMs: Long, val minEventMs: Long) {
+    LOW("Niska", "Low", 10f, -68f, 2000L, 4000L),
+    MEDIUM("Średnia", "Medium", 8f, -74f, 1500L, 3000L),
+    HIGH("Wysoka", "High", 5f, -80f, 1000L, 2000L);
+
+    val label: String get() = tr(pl, en)
 }
 
 /** Settings of the detection, kept in plain preferences. */

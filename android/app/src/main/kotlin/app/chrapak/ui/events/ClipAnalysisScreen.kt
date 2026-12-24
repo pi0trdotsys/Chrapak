@@ -34,7 +34,8 @@ import app.chrapak.analysis.ClipAnalyzer
 import app.chrapak.audio.WavReader
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.detection.YamnetClassifier
-import app.chrapak.ui.classNamePl
+import app.chrapak.tr
+import app.chrapak.ui.className
 import app.chrapak.ui.dbLabel
 import app.chrapak.ui.decimal
 import app.chrapak.ui.durationLabel
@@ -65,16 +66,16 @@ fun ClipAnalysisScreen(event: SnoreEventEntity, file: File?, onBack: () -> Unit)
     }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TextButton(onClick = onBack) { Text("‹ Wróć") }
+        TextButton(onClick = onBack) { Text(tr("‹ Wróć", "‹ Back")) }
         Column {
-            Text("ANALIZA NAGRANIA", style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
-            Text("Epizod o ${timeLabel(event.startMs)}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("${durationLabel(event.durationMs)} · szczyt ${dbLabel(event.peakDb)} · pewność ${(event.confidence * 100).roundToInt()}%", color = Palette.mutedForeground)
+            Text(tr("ANALIZA NAGRANIA", "CLIP ANALYSIS"), style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
+            Text(tr("Epizod o ${timeLabel(event.startMs)}", "Episode at ${timeLabel(event.startMs)}"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(tr("${durationLabel(event.durationMs)} · szczyt ${dbLabel(event.peakDb)} · pewność ${(event.confidence * 100).roundToInt()}%", "${durationLabel(event.durationMs)} · peak ${dbLabel(event.peakDb)} · confidence ${(event.confidence * 100).roundToInt()}%"), color = Palette.mutedForeground)
             boundaryLine(event)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             event.tonality?.let { t ->
                 // A preview: shown to compare with the sleeper's own labels, not used to decide.
                 Text(
-                    "Tonalność ${(t * 100).roundToInt()}% (podgląd): chrapanie to drganie z wyraźnym tonem, oddech to szum bez tonu. Na razie nie wpływa na ocenę.",
+                    tr("Tonalność ${(t * 100).roundToInt()}% (podgląd): chrapanie to drganie z wyraźnym tonem, oddech to szum bez tonu. Na razie nie wpływa na ocenę.", "Tonality ${(t * 100).roundToInt()}% (preview): snoring is a vibration with a clear tone, breathing is noise without one. It does not affect the verdict yet."),
                     color = Palette.mutedForeground,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -82,16 +83,16 @@ fun ClipAnalysisScreen(event: SnoreEventEntity, file: File?, onBack: () -> Unit)
         }
         val result = loaded
         when {
-            file == null -> Text("Brak pliku audio dla tego epizodu.", color = Palette.mutedForeground)
-            result == null -> Text("Analizuję nagranie…", color = Palette.mutedForeground)
+            file == null -> Text(tr("Brak pliku audio dla tego epizodu.", "There is no audio file for this episode."), color = Palette.mutedForeground)
+            result == null -> Text(tr("Analizuję nagranie…", "Analysing the clip…"), color = Palette.mutedForeground)
             else -> {
                 WaveformCard(result.analysis)
                 Metrics(result.analysis)
                 BandsCard(result.analysis)
                 result.model?.let { ModelCard(it, result.analysis.durationMs) }
-                    ?: Text("Model YAMNet nie jest zainstalowany, więc pomijam analizę dźwięku. Pobierz go skryptem fetch-yamnet.sh.", color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
+                    ?: Text(tr("Model YAMNet nie jest zainstalowany, więc pomijam analizę dźwięku. Pobierz go skryptem fetch-yamnet.sh.", "The YAMNet model is not installed, so I skip the sound analysis. Get it with the fetch-yamnet.sh script."), color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
                 Text(
-                    "To obserwacje z jednego nagrania, nie diagnoza. Jeśli widzisz długie przerwy między chrapnięciami albo budzisz się z dusznością, porozmawiaj z lekarzem.",
+                    tr("To obserwacje z jednego nagrania, nie diagnoza. Jeśli widzisz długie przerwy między chrapnięciami albo budzisz się z dusznością, porozmawiaj z lekarzem.", "These are observations from one clip, not a diagnosis. If you see long pauses between snores or wake up short of breath, talk to a doctor."),
                     color = Palette.mutedForeground,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -125,7 +126,7 @@ private fun WaveformCard(a: ClipAnalysis) {
     val colors = LocalPalette.current
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Przebieg nagrania", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Przebieg nagrania", "The clip over time"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Canvas(Modifier.fillMaxWidth().height(96.dp)) {
                 // Shaded spans mark the stretches found as snoring; the bars are the loudness over time.
                 a.bursts.forEach { b ->
@@ -141,7 +142,7 @@ private fun WaveformCard(a: ClipAnalysis) {
                     drawRoundRect(colors.primary, Offset(i * (bar + gap), (size.height - h) / 2), Size(bar, h), CornerRadius(bar / 2))
                 }
             }
-            Text("Zacieniowane fragmenty to wykryte chrapnięcia: ${a.bursts.size}.", style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
+            Text(tr("Zacieniowane fragmenty to wykryte chrapnięcia: ${a.bursts.size}.", "The shaded parts are the snores found: ${a.bursts.size}."), style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
         }
     }
 }
@@ -149,10 +150,10 @@ private fun WaveformCard(a: ClipAnalysis) {
 @Composable
 private fun Metrics(a: ClipAnalysis) {
     val cells = listOf(
-        "Chrapnięć w nagraniu" to "${a.bursts.size}",
-        "Rytm" to (a.burstsPerMinute?.let { "${decimal(it)} / min" } ?: "–"),
-        "Najdłuższa przerwa" to (a.longestPauseMs?.let { durationLabel(it) } ?: "–"),
-        "Najgłośniejsze" to (a.bursts.maxOfOrNull { it.peakDb }?.let { dbLabel(it) } ?: "–"),
+        tr("Chrapnięć w nagraniu", "Snores in the clip") to "${a.bursts.size}",
+        tr("Rytm", "Rhythm") to (a.burstsPerMinute?.let { "${decimal(it)} / min" } ?: "–"),
+        tr("Najdłuższa przerwa", "Longest pause") to (a.longestPauseMs?.let { durationLabel(it) } ?: "–"),
+        tr("Najgłośniejsze", "Loudest") to (a.bursts.maxOfOrNull { it.peakDb }?.let { dbLabel(it) } ?: "–"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         cells.chunked(2).forEach { row ->
@@ -174,11 +175,11 @@ private fun Metrics(a: ClipAnalysis) {
 private fun BandsCard(a: ClipAnalysis) {
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Gdzie jest energia dźwięku", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Gdzie jest energia dźwięku", "Where the sound energy is"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             a.bandShare.forEach { band ->
                 ShareBar(band.label, band.share)
             }
-            Text("Chrapanie mieści się zwykle poniżej 1 kHz.", style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
+            Text(tr("Chrapanie mieści się zwykle poniżej 1 kHz.", "Snoring is usually below 1 kHz."), style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
         }
     }
 }
@@ -188,8 +189,8 @@ private fun ModelCard(m: ModelView, durationMs: Long) {
     val colors = LocalPalette.current
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Co słyszy model (YAMNet)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Szansa na chrapanie, sekunda po sekundzie", style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
+            Text(tr("Co słyszy model (YAMNet)", "What the model hears (YAMNet)"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Szansa na chrapanie, sekunda po sekundzie", "Chance of snoring, second by second"), style = MaterialTheme.typography.bodySmall, color = Palette.mutedForeground)
             Canvas(Modifier.fillMaxWidth().height(80.dp)) {
                 drawLine(colors.border, Offset(0f, size.height), Offset(size.width, size.height), strokeWidth = 1f)
                 if (m.snoring.size > 1) {
@@ -202,8 +203,8 @@ private fun ModelCard(m: ModelView, durationMs: Long) {
                     drawPath(path, colors.amber, style = Stroke(width = 2.dp.toPx()))
                 }
             }
-            Text("Najczęstsze dźwięki", style = MaterialTheme.typography.labelLarge, color = Palette.mutedForeground)
-            m.top.forEach { (label, share) -> ShareBar(classNamePl(label), share) }
+            Text(tr("Najczęstsze dźwięki", "Most common sounds"), style = MaterialTheme.typography.labelLarge, color = Palette.mutedForeground)
+            m.top.forEach { (label, share) -> ShareBar(className(label), share) }
         }
     }
 }

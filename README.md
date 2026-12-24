@@ -1,195 +1,186 @@
-<p align="center"><img src="docs/icon/icon.svg" alt="Chrapak icon" width="120"></p>
+<div align="center">
+
+<img src="docs/icon/icon.svg" width="96" alt="">
 
 # Chrapak
 
-**Snore recording and sleep analysis app for Android · Aplikacja na Androida do nagrywania i analizy chrapania podczas snu**
+**Records your snoring at night and shows in the morning how much there was, when, and how it sounded.**
 
 🇬🇧 English · [🇵🇱 Polski](README.pl.md)
 
+[![Web CI](https://github.com/pi0trdotsys/Chrapak/actions/workflows/web-ci.yml/badge.svg)](https://github.com/pi0trdotsys/Chrapak/actions/workflows/web-ci.yml)
+[![Release](https://img.shields.io/github/v/release/pi0trdotsys/Chrapak)](https://github.com/pi0trdotsys/Chrapak/releases/latest)
+![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)
 [![License](https://img.shields.io/github/license/pi0trdotsys/Chrapak)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/pi0trdotsys/Chrapak)](https://github.com/pi0trdotsys/Chrapak/releases/latest)
-![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/pi0trdotsys/Chrapak)](https://scorecard.dev/viewer/?uri=github.com/pi0trdotsys/Chrapak)
 
-An app that **records and analyses your snoring during sleep** and sets it against data from a ring and a band: sleep stages, blood oxygen saturation (SpO₂) and heart rate. Recordings stay on the phone.
+[**Download**](https://github.com/pi0trdotsys/Chrapak/releases/latest) · [Changelog (in Polish)](https://github.com/pi0trdotsys/Chrapak/releases) · [Report a problem](https://github.com/pi0trdotsys/Chrapak/issues)
 
-The project has two parts:
+</div>
 
-| Part | Where | Status |
-|---|---|---|
-| **Interactive mockup** (React, test data) | `src/` | done, with five visual themes |
-| **Android app** (Kotlin, Jetpack Compose) | `android/` | runs on a phone: automatic listening (the night, and naps at any time outside the night, confirmed by sound), two-stage detection, a Health Connect report, recording analysis, a widget, a live activity, Material You themes. Waiting for a full-night test |
+Put your phone by the bed and go to sleep. Chrapak, an app for Android, listens through the night, saves short clips of the snoring, and has a report ready in the morning. The sound is analysed on the phone and is not sent anywhere.
 
-Target hardware: an Android phone (microphone), with **RingConn Gen 2 Air** and **Xiaomi Smart Band 10** as sleep data sources through Health Connect.
+If your ring or band writes to Health Connect, the report shows the snoring next to your sleep stages, blood oxygen (SpO₂) and heart rate. The app speaks English and Polish, like your phone or as you pick in the settings. This repository also holds its [interactive mockup](docs/mockup.md), which runs in a browser.
 
-## Android app: screenshots
+## Screenshots
 
-Screenshots from a phone (Poco running Android 17, Dark theme). The report and recordings show test data: imitated snoring from a few minutes of trials, not a real night.
+| ![The Night screen while listening: a round stop button, the time and the sound level in the room](docs/screens/en/noc-nasluch.png) | ![The Report screen: a score, the snoring time, the share of the night, the number of episodes](docs/screens/en/raport.png) | ![Analysis of one recording: the waveform with 26 snores marked, the rhythm and the longest pause](docs/screens/en/analiza.png) |
+|:---:|:---:|:---:|
+| **Listening.** The round button stops it. Below: the time since the start, the number of episodes and the sound level in the room | **Morning report.** The score out of 100, the snoring time, its share of the night, the number of episodes and the loudest sound | **One recording.** The waveform with 26 snores marked, then their number, the rhythm, the longest pause and the loudest snore |
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screens/noc-nasluch.png" width="230" alt="Night screen while listening"><br><sub>Night: listening in progress</sub></td>
-    <td align="center"><img src="docs/screens/noc-gotowosc.png" width="230" alt="Night screen, standby and checklist"><br><sub>Night: standby and checklist</sub></td>
-    <td align="center"><img src="docs/screens/raport.png" width="230" alt="Morning report"><br><sub>Report</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screens/raport-os-czasu.png" width="230" alt="Night timeline"><br><sub>Timeline and conclusions</sub></td>
-    <td align="center"><img src="docs/screens/nagrania.png" width="230" alt="List of snore recordings"><br><sub>Recordings</sub></td>
-    <td align="center"><img src="docs/screens/analiza.png" width="230" alt="Recording analysis"><br><sub>Analysis: rhythm, pauses, bands</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screens/analiza-model.png" width="230" alt="What the YAMNet model hears"><br><sub>Analysis: what YAMNet hears</sub></td>
-    <td align="center"><img src="docs/screens/ustawienia.png" width="230" alt="Automatic listening settings"><br><sub>Settings: automation</sub></td>
-    <td align="center"><img src="docs/screens/ustawienia-wyglad.png" width="230" alt="Theme picker"><br><sub>Settings: appearance</sub></td>
-  </tr>
-</table>
+<details>
+<summary>More screens</summary>
 
-### Widget and live activity
+| ![Night screen in standby: listening will start by itself at 23:00](docs/screens/en/noc-spoczynek.png) | ![Checklist before the night: microphone, notifications, battery exemption, charger](docs/screens/en/noc-gotowosc.png) | ![Timeline of the night: sleep stages, snoring, breathing, SpO₂ and heart rate](docs/screens/en/raport-os-czasu.png) |
+|:---:|:---:|:---:|
+| **Standby.** The round button starts listening now. The card below says that it will start by itself, from 23:00 to 07:00 | **Checklist.** Ready for the night: microphone, notifications, battery saving exemption, phone on the charger | **Timeline.** Sleep stages, snoring, loud breathing, SpO₂ and heart rate, and what this night shows |
+| ![List of recordings with buttons to play, analyse, keep or delete](docs/screens/en/nagrania.png) | ![What the YAMNet model heard: the chance of snoring second by second and the most common sounds](docs/screens/en/analiza-model.png) | ![Settings of automatic listening: the hours and nap detection](docs/screens/en/ustawienia.png) |
+| **Recordings.** Each with its length, loudest point and certainty, and buttons to play, analyse, keep, mark as false or delete | **What the model heard.** The chance of snoring second by second, and the most common sounds with their shares | **Automatic listening.** Switches for the whole feature, fixed hours and naps in the daytime |
+| ![List of seven themes in the settings](docs/screens/en/ustawienia-wyglad.png) | ![All nights with the number of episodes and the space they take](docs/screens/en/nagrania-archiwum.png) | ![A chip with a moon icon and a timer in the status bar](docs/screens/live-update-chip.png) |
+| **Themes.** From the top: System, Light, Dark, Material You, Ember, Forest and OLED black | **All nights.** Nights and naps with the number of episodes and the space their recordings take | **Live status.** A moon and a timer in the status bar, on Android 16 or newer |
 
-The 1×1 / 2×1 home-screen widget shows the current state: Listening, Standby, Checking (a nap candidate is waiting for confirmation) or Off. On Android 16+ an ongoing listening session is also a promoted notification, a chip with a timer in the status bar. The chip appears only once a nap has been confirmed by sound in the room, so a false alarm never shows it.
+![The Night screen in six themes: Dark, Light, Material You, Ember, Forest, OLED black](docs/screens/en/motywy-noc.png)
 
-<img src="docs/screens/widget-stany.png" width="460" alt="The widget in four states: Off, Standby, Checking, Listening">
+![The report in the same six themes](docs/screens/en/motywy-raport.png)
 
-<img src="docs/screens/live-update-chip.png" width="360" alt="Live activity chip in the status bar">
+The Night screen and the report, from the left: Dark, Light, Material You, Ember, Forest and OLED black. The seventh theme, System, picks Light or Dark to match the phone. Material You takes its colours from the wallpaper and needs Android 12 or newer.
 
-> The widget and chip screenshots come from an Android emulator (I did not take them on the phone because the lock screen and status bar show personal data). The look on a Poco may differ slightly.
+</details>
 
-### App themes
-
-The same screen in six themes (the seventh, System, picks Light or Dark according to the phone). Material You takes its colours from the phone's wallpaper.
-
-<img src="docs/screens/motywy-noc.png" alt="Night screen in the themes: Dark, Light, Material You, Ember, Forest, OLED Black">
-
-<img src="docs/screens/motywy-raport.png" alt="Report in the themes: Dark, Light, Material You, Ember, Forest, OLED Black">
+*Taken on a Pixel 8 Pro in December 2026. The night, the recordings and the ring data are invented. The status bar chip comes from an emulator, so it can look a little different on your phone.*
 
 ## Features
 
-- Records snoring through the night in a foreground service and saves only short clips with events; audio is analysed on the device and never sent anywhere.
-- Two-stage detection: a cheap always-on energy gate, then the YAMNet classifier ("Snoring" class) only when the gate trips.
-- Automatic listening: standby with a night window, plus nap detection at any time outside the night, confirmed by sound; a Quick Settings tile starts a nap session manually.
-- Morning report with a combined timeline (sleep stages, snoring, SpO₂, heart rate) and conclusions, using sleep data read from Health Connect.
-- Recordings list with playback, filters and false-hit marking, and an on-device clip analysis (rhythm, pauses, frequency bands, what YAMNet hears).
-- 1×1 / 2×1 widget and, on Android 16+, a promoted live-activity notification.
-- Themes: System, Light, Dark, Material You, Ember (Żar), Forest (Las) and OLED Black.
-- Interactive web mockup of the app with 30 nights of test data.
-
-## Tech stack
-
-- **Android app (`android/`):** Kotlin, Jetpack Compose, Room, foreground service of type `microphone`, Health Connect, LiteRT (YAMNet). minSdk 26, compile/target SDK 37.
-- **Mockup (`src/`):** React 19, TanStack Start, Tailwind CSS 4, Recharts, Vite; Bun.
-- **Release:** GitHub Actions workflow that builds the signed APK on every `v*` tag.
+- **Only short clips are saved.** In the morning you listen to the snoring, not to eight hours of silence.
+- **It starts and stops by itself.** Set your hours once and the phone listens in that window every night, also with the screen off.
+- **It notices naps.** When the phone lies still outside those hours, Chrapak checks by the sound whether you are asleep. You can also start a nap from Quick Settings.
+- **Loud breathing is not snoring.** It has its own time in the report and does not raise the score. When you correct a few recordings, the line between the two adapts to you.
+- **A report for every night.** A score from 0 to 100, the snoring time, the number of episodes, and a timeline with sleep stages, SpO₂ and heart rate.
+- **Recordings you can check.** Play them, keep them, mark false ones, share or delete them. The analysis shows the rhythm, the pauses and what the model heard second by second.
+- **Your own use of the phone does not count.** While you use it, play a video or talk, nothing is saved as snoring. Five minutes after you put it down the listening returns, even if white noise keeps playing.
+- **An empty report explains itself.** You can see how long the phone listened, what it rejected and why. A diagnostic mode keeps the rejected sounds of one night, so you can listen to them.
+- **Notifications you can turn off one by one.** A silent summary after the night, a weekly summary on Sunday, and a reminder about the charger half an hour before the start.
+- **A widget, a live status and seven themes.** Among them are Material You and pure black for OLED screens.
 
 ## Getting started
 
-Install the Android app from the [latest release](https://github.com/pi0trdotsys/Chrapak/releases/latest) (`chrapak-<version>.apk`).
+### Install
 
-Build it yourself (JDK 17+ and the Android SDK, platform 37; create `android/local.properties` with `sdk.dir=<path to the SDK>`). The YAMNet model is not in the repository and the build fails without it:
+1. On a phone with Android 8 or newer, download the APK from the [latest release](https://github.com/pi0trdotsys/Chrapak/releases/latest) and open it. The first time, Android asks you to allow installing it.
+2. Open Chrapak, tap **Start listening**, and allow the microphone and the notifications.
+3. To have it start by itself, go to **Settings**, turn on **Automatic listening** and set your hours.
+4. In the same place, under **Battery saving**, tap **Allow background work**. On a Xiaomi or POCO phone also turn on Autostart and set the battery to no restrictions. Without this the phone can delay or skip the start.
+5. Plug the phone in and put it by the bed. **Room calibration** in the settings helps in a very quiet bedroom.
 
-```sh
-cd android
-./scripts/fetch-yamnet.sh          # downloads app/src/main/assets/yamnet.tflite (checks SHA-256)
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
-```
+### Update
 
-Signing, the release build and all other details are in [`android/README.md`](android/README.md). To run the mockup, see [Running the mockup](#running-the-mockup) below.
+Download the newer APK from the [releases](https://github.com/pi0trdotsys/Chrapak/releases/latest) and open it. Your recordings and settings stay. Only versions older than 1.9.0 have to be uninstalled first, which deletes the recordings: they were signed with different keys. From the first version after 1.10.0 the app also shows new versions by itself and installs them when you agree.
 
-## Verify the release
+### Check where the file comes from
 
-Releases built after 1.10.0 carry a build provenance attestation for the APK (who built it, from which commit and workflow). With [GitHub CLI](https://cli.github.com/) 2.49.0 or newer, download the APK and run:
+Releases after 1.10.0 carry an attestation: a signed record of the commit and the workflow that built the APK. With [GitHub CLI](https://cli.github.com/) 2.49.0 or newer you can check a downloaded file:
 
-```sh
+```bash
 gh attestation verify chrapak-X.Y.Z.apk --repo pi0trdotsys/Chrapak
 ```
 
-Success means the file is byte for byte what this repository's release workflow built. The CycloneDX SBOM next to it (`chrapak-X.Y.Z.sbom.cdx.json`) is attached as a plain file and is not attested. Details: [`android/README.md`](android/README.md).
+If it succeeds, the file is exactly what this repository's workflow built. The list of dependencies next to it (`chrapak-X.Y.Z.sbom.cdx.json`) is a plain attachment without an attestation.
 
-## Contributing
+### Build from source
 
-Versions, the changelog and release tags are generated by [release-please](https://github.com/googleapis/release-please)
-from [Conventional Commits](https://www.conventionalcommits.org/). Title commits and pull requests like
-`feat: ...` (minor release), `fix: ...` (patch), `feat!: ...` (major) or `docs:`, `ci:`, `chore:`, `test:`
-(no release). Squash merges use the pull request title, and the `PR title` check enforces the format.
+You need JDK 17 or newer and the Android SDK (platform 37). Put the path to the SDK in `android/local.properties` as `sdk.dir=<path>`. The YAMNet model is not in the repository and the build stops without it, so the script downloads it and checks its SHA-256.
 
-## Project status
-
-Active.
-
-## License
-
-MIT - see [LICENSE](LICENSE).
-
-## Mockup themes
-
-> The previews below come from the web mockup. The Android app's themes are in the section above.
-
-You pick a theme in **Settings → Appearance** and the choice is remembered in the browser. Themes change only colours and corner radii; the screen layout is the same everywhere.
-
-<table>
-  <tr>
-    <th align="center">Midnight</th>
-    <th align="center">Ember</th>
-    <th align="center">Forest</th>
-    <th align="center">OLED Black</th>
-    <th align="center">Day</th>
-  </tr>
-  <tr>
-    <td><img src="docs/themes/polnoc.svg" alt="Midnight theme" width="190"></td>
-    <td><img src="docs/themes/zar.svg" alt="Ember theme" width="190"></td>
-    <td><img src="docs/themes/las.svg" alt="Forest theme" width="190"></td>
-    <td><img src="docs/themes/oled.svg" alt="OLED Black theme" width="190"></td>
-    <td><img src="docs/themes/dzien.svg" alt="Day theme" width="190"></td>
-  </tr>
-  <tr>
-    <td valign="top">Navy and violet. The default.</td>
-    <td valign="top">Warm brown and pink, little blue light. For the bedroom.</td>
-    <td valign="top">Deep green and sage.</td>
-    <td valign="top">Pure black. Saves battery on an OLED screen.</td>
-    <td valign="top">Light, paper-like. For the morning report.</td>
-  </tr>
-</table>
-
-The previews are generated from the tokens in [`src/styles.css`](src/styles.css), so they always match the real palette. After changing colours, refresh them with:
-
-```sh
-node scripts/generate-theme-svgs.mjs
+```bash
+git clone https://github.com/pi0trdotsys/Chrapak.git
+cd Chrapak/android
+./scripts/fetch-yamnet.sh
+./gradlew :app:assembleDebug
 ```
 
-## Mockup screens
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Signing and the release build are described in [`android/README.md`](android/README.md) (in Polish).
 
-- **Night**: start and stop listening, schedule, a pre-sleep checklist.
-- **Report**: the snoring score, night statistics and a shared timeline (sleep stages, snoring, SpO₂, heart rate) with conclusions.
-- **Events**: snore clips with a player, filters and marking of false hits.
-- **Trends**: 7, 30 and 90 nights and the influence of factors (alcohol, a late meal, sleeping position).
-- **Settings**: theme, data sources, detection sensitivity, storage, power (Xiaomi/HyperOS) and privacy.
+## How detection works
 
-The mockup uses 30 nights of test data from [`src/data/mock.ts`](src/data/mock.ts). The types in that file (`SnoreEvent`, `SleepStage`, `VitalSample`, `Night`) are the template for the Android app's data model.
+The phone works all night, so the first step is as cheap as possible:
 
-## Running the mockup
+1. **A simple gate listens all the time.** It compares the energy between 100 and 2,000 Hz with how quiet your room is. No model runs yet.
+2. **The model wakes up when the gate opens.** About once a second YAMNet, a sound recognition model, says whether it hears snoring, breathing, speech, television or something else.
+3. **Each episode is judged at its end.** It is snoring when snoring beat breathing in at least 60% of the seconds in which either was clear; your corrections move this line. The other clear episodes are loud breathing. Speech, television, rustling and coughing are dropped without saving the sound.
+4. **Only clips reach the storage.** The last 5 seconds are always kept in memory, so a clip begins just before the sound. Clips of loud breathing and of sounds the model was not sure about are limited to 10 of each a night. They disappear after a week, unless you keep them.
 
-You need [Bun](https://bun.sh) (or Node.js 20+).
+The score is the share of the night with snoring: 30% or more gives 100. Recordings shorter than 30 minutes get no score. Every stage, with the measurements behind it, is described in [`android/README.md`](android/README.md) (in Polish).
 
-```sh
-bun install
-bun run dev      # dev server
-bun run test     # tests
-bun run build    # production build
-```
+## Automatic listening
 
-## How detection is meant to work
+- **At night.** In standby the microphone is off. Chrapak turns it on at the start of your hours, 23:00–07:00 unless you change them, and off at the end.
+- **During naps.** Outside those hours, when the screen has been off for 15 minutes and the phone lies still, the app listens for up to 20 minutes. Speech, television or footsteps call the nap off; snoring or calm breathing confirm it. It ends when you turn on the screen or after 3 hours.
+- **By hand.** On Android 10 or newer, add the **Chrapak** tile to Quick Settings. One tap listens for 3 hours or until the next tap.
+- **On the home screen.** The widget says whether Chrapak listens, waits, checks for a nap or is off. On Android 16 or newer a chip with a timer also appears in the status bar, but for a nap only once it is confirmed.
+- **After a restart.** Open Chrapak once after restarting the phone or updating the app, because Android does not let it turn on the microphone from the background. A notification reminds you.
 
-The priority is minimal power use, because the phone records all night:
+## Sleep data from a ring or a band
 
-1. **A cheap gate** runs all the time: energy in the 100–2000 Hz band on short frames (16 kHz, mono) with an adaptive threshold relative to the room's silence level. It uses no model.
-2. **A classifier** (YAMNet, the "Snoring" class) wakes up only when the gate crosses the threshold.
-3. A circular buffer in memory holds a few seconds of audio from before the event. Only clips with events are written to disk, never the whole night.
+In the settings, under **Data sources**, tap **Connect Health Connect**. Chrapak reads sleep stages, heart rate and SpO₂ from every app that writes them there, and shows what each app wrote and how late.
 
-Details and the state of the work: [`android/`](android/).
+- **RingConn Gen 2 Air** writes all three, but hours later. The timeline fills in during the day, and the ring cannot tell the app that you have just fallen asleep.
+- **Xiaomi Smart Band 10** was meant to be the second source, but in the tests it wrote nothing to Health Connect.
+
+## Interactive mockup
+
+The screens were first designed as a web page with 30 nights of invented data. It also has what the app does not have yet: trends and tags such as alcohol or a late meal.
+
+The mockup is in Polish. Its screens, the themes and the instructions for running it are on [a separate page](docs/mockup.md).
 
 ## Privacy
 
-Audio is analysed on the device and is not sent anywhere. Sleep, saturation and heart rate data are read from Health Connect with the user's consent.
+- **No account, no ads and no analytics.** Versions up to 1.10.0 do not even ask Android for access to the internet. Newer ones use it for one thing only: to look for a new version on GitHub and download it.
+- **Recordings stay in the app's private storage.** Android's own backup does not include them, and uninstalling the app deletes them. A clip leaves the app only when you share it or save it as a file.
+- **Health data is only read, never written,** and only with your consent. You can withdraw it in Health Connect.
 
-## Built with
+## Tech stack
 
-The mockup was built in [Lovable](https://lovable.dev). Changes pushed to the connected branch sync with the Lovable editor, so do not rewrite published git history.
+- **App:** Kotlin, Jetpack Compose, Room, LiteRT with the YAMNet model, Health Connect, a foreground service with the microphone. `minSdk` 26, `targetSdk` 37.
+- **Mockup:** React 19, TanStack Start, Tailwind CSS 4, Recharts, Vite and Bun.
+- **Releases:** GitHub Actions tests, builds and signs the APK for every version tag.
+
+## Development
+
+The app's tests run in CI when a release is built, the mockup's checks on every pull request:
+
+```bash
+# app, in android/, after downloading the model
+./gradlew :app:testDebugUnitTest
+
+# mockup, in the main folder
+bun install --frozen-lockfile
+bun run lint
+bun run test
+bun run build
+```
+
+| Path | What is inside |
+|---|---|
+| `android/` | The app. Its [README](android/README.md) (in Polish) covers detection, background work, power use and signing |
+| `src/` | The mockup |
+| `docs/` | Screenshots, the icon and the [page about the mockup](docs/mockup.md) |
+
+### Contributing
+
+Titles of commits and pull requests follow [Conventional Commits](https://www.conventionalcommits.org/), because [release-please](https://github.com/googleapis/release-please) makes versions, the changelog and tags from them. The rules are in [CONTRIBUTING.md](CONTRIBUTING.md). The repository is connected to [Lovable](https://lovable.dev), so do not rewrite history that is already published.
+
+## Project status
+
+Active. Known limits:
+
+- **The newest parts wait for a release.** Telling snoring from loud breathing, the diagnostics and deleting a whole night come with the first version after 1.10.0.
+- **Detection is still being tuned.** Its limits come from short tests and a few nights of one person, so listen to the clips before you draw conclusions.
+- **It was tested on one phone,** a POCO with Android 17. Automatic nap detection has not been confirmed there from start to finish, and the widget was checked only on an emulator.
+- **Battery use over a whole night has not been measured.** Keep the phone on the charger.
+- **Snoring clips take space.** They are not compressed: an hour of snoring is about 115 MB and stays until you delete it.
+- **Loudness is given in dBFS,** relative to the phone's microphone. These are not decibels measured in the room.
+
+## License
+
+[MIT](LICENSE). The [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) model comes from Google and has its own license, Apache 2.0. The mockup was built in [Lovable](https://lovable.dev).
+
+Chrapak shows observations, not a diagnosis. If you see long pauses between snores or wake up short of breath, talk to a doctor.

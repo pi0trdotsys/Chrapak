@@ -1,5 +1,6 @@
 package app.chrapak.analysis
 
+import app.chrapak.tr
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log10
@@ -37,7 +38,7 @@ object ClipAnalyzer {
     private const val MERGE_GAP_FRAMES = 4
     private const val ACTIVE_MARGIN_DB = 8f
 
-    private val BANDS = listOf("100–300 Hz" to (100 to 300), "300–600 Hz" to (300 to 600), "600–1200 Hz" to (600 to 1200), "1,2–2 kHz" to (1200 to 2000))
+    private val BANDS get() = listOf("100–300 Hz" to (100 to 300), "300–600 Hz" to (300 to 600), "600–1200 Hz" to (600 to 1200), tr("1,2–2 kHz", "1.2–2 kHz") to (1200 to 2000))
 
     fun analyze(samples: ShortArray, sampleRate: Int): ClipAnalysis {
         val durationMs = samples.size * 1000L / sampleRate

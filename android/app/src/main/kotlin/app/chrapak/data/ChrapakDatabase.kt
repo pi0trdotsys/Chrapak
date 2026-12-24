@@ -49,6 +49,9 @@ interface SnoreEventDao {
     @Query("SELECT * FROM snore_events WHERE starred = 0 AND userLabel IS NULL AND clipPath IS NOT NULL AND startMs < :beforeMs")
     suspend fun unreviewedClipsBefore(beforeMs: Long): List<SnoreEventEntity>
 
+    @Query("UPDATE snore_events SET boutWins = :wins, boutVoiced = :voiced WHERE id = :id")
+    suspend fun setBout(id: String, wins: Int?, voiced: Int?)
+
     @Query("UPDATE snore_events SET clipPath = :clipPath WHERE id = :id")
     suspend fun setClipPath(id: String, clipPath: String?)
 
@@ -68,12 +71,12 @@ interface SnoreEventDao {
     @Query("DELETE FROM snore_events WHERE nightId = :nightId")
     suspend fun deleteForNight(nightId: String)
 
-    /** Uncertain episodes nobody kept: their clips are removed after a while to save space. */
-    @Query("SELECT * FROM snore_events WHERE starred = 0 AND falsePositive = 0 AND confidence < :belowConfidence AND startMs < :beforeMs")
-    suspend fun uncertainBefore(beforeMs: Long, belowConfidence: Float): List<SnoreEventEntity>
+    /** Episodes nobody kept, labelled or marked, older than [beforeMs]; the caller picks the uncertain ones. */
+    @Query("SELECT * FROM snore_events WHERE starred = 0 AND falsePositive = 0 AND userLabel IS NULL AND startMs < :beforeMs")
+    suspend fun unreviewedBefore(beforeMs: Long): List<SnoreEventEntity>
 }
 
-@Database(entities = [NightEntity::class, SnoreEventEntity::class], version = 2, exportSchema = true)
+@Database(entities = [NightEntity::class, SnoreEventEntity::class], version = 3, exportSchema = true)
 abstract class ChrapakDatabase : RoomDatabase() {
     abstract fun nights(): NightDao
     abstract fun events(): SnoreEventDao
@@ -89,6 +92,14 @@ abstract class ChrapakDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 3: the snoring/breathing counts of the whole stretch a piece belongs to. */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE snore_events ADD COLUMN boutWins INTEGER")
+                db.execSQL("ALTER TABLE snore_events ADD COLUMN boutVoiced INTEGER")
+            }
+        }
+
         @Volatile
         private var instance: ChrapakDatabase? = null
 
@@ -97,7 +108,7 @@ abstract class ChrapakDatabase : RoomDatabase() {
                 context.applicationContext,
                 ChrapakDatabase::class.java,
                 "chrapak.db",
-            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }

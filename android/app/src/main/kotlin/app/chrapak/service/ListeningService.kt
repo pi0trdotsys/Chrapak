@@ -27,8 +27,10 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import app.chrapak.AppLanguage
 import app.chrapak.R
 import app.chrapak.audio.WavWriter
+import app.chrapak.counted
 import app.chrapak.data.ChrapakDatabase
 import app.chrapak.data.NAP_TAG
 import app.chrapak.data.NightEntity
@@ -37,7 +39,12 @@ import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.data.SessionLog
+import app.chrapak.data.BREATHING_CLIPS_WHILE_RECORDING
+import app.chrapak.data.judgeNight
+import app.chrapak.data.trimBreathingClips
+import app.chrapak.data.EpisodeKind
 import app.chrapak.data.SnoreBoundary
+import app.chrapak.data.kindOf
 import app.chrapak.data.pruneUncertain
 import app.chrapak.detection.DetectedEvent
 import app.chrapak.detection.DetectionConfig
@@ -64,13 +71,16 @@ import app.chrapak.schedule.NapSensors
 import app.chrapak.report.NightReport
 import app.chrapak.report.NightStats
 import app.chrapak.schedule.ScheduleMath
+import app.chrapak.schedule.PrepReminderNotifier
 import app.chrapak.schedule.SummaryNotifier
+import app.chrapak.tr
 import app.chrapak.ui.MainActivity
 import app.chrapak.ui.plural
 import app.chrapak.ui.timeLabel
 import app.chrapak.widget.StatusWidget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -133,12 +143,18 @@ class ListeningService : Service() {
     override fun onCreate() {
         super.onCreate()
         SnoreBoundary.load(this)
+        registerDailyEvents()
         // The widget only needs to change when something it shows changes, not on every level update.
         scope.launch {
             ListeningState.status
                 .map { listOf(it.listening, it.napChecking, it.armed, it.eventCount) }
                 .distinctUntilChanged()
                 .collect { StatusWidget.refresh(applicationContext) }
+        }
+        scope.launch {
+            AppLanguage.polish.drop(1).collect {
+                if (foregroundStarted) getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(capturing = job?.isActive == true))
+            }
         }
     }
 
@@ -184,6 +200,8 @@ class ListeningService : Service() {
     }
 
     override fun onDestroy() {
+        dailyReceiver?.let { runCatching { unregisterReceiver(it) } }
+        dailyReceiver = null
         stopNapSensing()
         releaseWakeLock()
         scope.cancel()
@@ -192,11 +210,40 @@ class ListeningService : Service() {
         super.onDestroy()
     }
 
+    private var dailyReceiver: BroadcastReceiver? = null
+
+    /**
+     * Two moments the night's notifications care about, heard while the service is alive: the first
+     * unlock after a night shows its summary as a banner, and plugging in the charger takes the
+     * evening's charger alert away.
+     */
+    private fun registerDailyEvents() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                Log.i(AUTO_TAG, "daily event: ${intent.action}")
+                when (intent.action) {
+                    Intent.ACTION_USER_PRESENT -> scope.launch(Dispatchers.IO) { runCatching { SummaryNotifier.postOnWake(applicationContext) } }
+                    Intent.ACTION_POWER_CONNECTED -> PrepReminderNotifier.cancel(applicationContext)
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+        }
+        // Exported on purpose: HyperOS did not deliver USER_PRESENT to a not-exported receiver (seen
+        // on the phone, 23.12). Both actions are protected broadcasts, so only the system can send them.
+        registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        dailyReceiver = receiver
+    }
+
     /** Standby on: wait quietly, and start at once if the daily window is already open. */
     private fun arm() {
         AutoListenPrefs.setArmed(this, true)
         if (!enterForeground(capturing = job?.isActive == true)) return
         ListeningState.update { it.copy(armed = true) }
+        // Standby runs again: an earlier "not running" alert no longer holds.
+        AutoListenNotifier.cancel(this)
         AutoListenScheduler.reschedule(this)
         startNapSensing()
         if (AutoListenPrefs.scheduleOn(this) && insideWindow() && System.currentTimeMillis() >= suppressWindowUntilMs && job?.isActive != true) {
@@ -230,7 +277,7 @@ class ListeningService : Service() {
         stopRequested = false
         stopReason = null
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            ListeningState.update { it.copy(error = "Brak zgody na użycie mikrofonu.") }
+            ListeningState.update { it.copy(error = tr("Brak zgody na użycie mikrofonu.", "There is no permission to use the microphone.")) }
             if (!foregroundStarted) stopSelf()
             return
         }
@@ -259,7 +306,7 @@ class ListeningService : Service() {
             try {
                 capture()
             } catch (e: Exception) {
-                ListeningState.update { it.copy(error = e.message ?: "Błąd nasłuchu.") }
+                ListeningState.update { it.copy(error = e.message ?: tr("Błąd nasłuchu.", "Listening error.")) }
             } finally {
                 Log.i(AUTO_TAG, "capture ended at ${java.util.Date()}: stopRequested=$stopRequested pastAutoStop=${pastAutoStop()} windowEnded=${windowEnded()}")
                 ListeningState.update { it.copy(listening = false, napChecking = false, levelDb = null) }
@@ -451,7 +498,7 @@ class ListeningService : Service() {
             val s = NightReport.stats(candidate, db.events().forNight(candidate.id))
             if (!s.tooShort) { previous = s; break }
         }
-        SummaryNotifier.post(applicationContext, saved, stats, nap = night.isNap(), previous = previous)
+        SummaryNotifier.post(applicationContext, saved, stats, nap = night.isNap(), previous = previous, events = db.events().forNight(saved.id))
     }
 
     @SuppressLint("MissingPermission") // checked in startListening()
@@ -463,25 +510,26 @@ class ListeningService : Service() {
         val sampleRate = config.gate.sampleRate
         val nightId = UUID.randomUUID().toString()
         val startMs = System.currentTimeMillis()
-        closeOrphanedNights(db.nights(), db.events())
+        closeOrphanedNights(db.nights(), db.events(), filesDir)
         val night = NightEntity(id = nightId, sleepStartMs = startMs, sleepEndMs = null, tags = if (startedByNap) NAP_TAG else "")
         // Saved up front: events point at it, and the Tonight and Report screens read it while it is recorded.
         db.nights().insert(night)
 
         val events = Channel<DetectedEvent>(Channel.UNLIMITED)
         val uncertain = UncertainBudget()
-        // Loud breathing is timed in full, but only the clips closest to the boundary keep their audio:
-        // those are the ones worth a listen and a label.
-        val breathingClips = UncertainBudget()
+        var breathingClips = 0
         val writer = launch(Dispatchers.IO) {
             for (event in events) {
                 val id = UUID.randomUUID().toString()
                 val file = File(filesDir, "clips/$nightId/$id.wav")
                 val share = event.voicedWindows?.takeIf { it > 0 }?.let { (event.snoreWins ?: 0).toFloat() / it }
-                val heard = event.confidence >= DetectionConfig.MIN_CONFIDENCE
-                val breathing = heard && share != null && share < SnoreBoundary.share
+                val kind = kindOf(event.confidence, event.snoreWins, event.voicedWindows)
+                val heard = kind != EpisodeKind.UNCERTAIN
+                val breathing = kind == EpisodeKind.BREATHING
                 var keepClip = true
-                if (!heard) {
+                // A clearly heard but brief piece may belong to a stretch, so it waits for the end of the night.
+                val brief = event.confidence >= DetectionConfig.MIN_CONFIDENCE && (event.voicedWindows ?: 0) > 0
+                if (!heard && !brief) {
                     // Only the most likely uncertain episodes of a night are kept for review.
                     when (val drop = uncertain.offer(id, event.confidence)) {
                         null -> Unit
@@ -489,15 +537,6 @@ class ListeningService : Service() {
                         else -> db.events().forNight(nightId).firstOrNull { it.id == drop }?.let { old ->
                             old.clipPath?.let { File(filesDir, it).delete() }
                             db.events().delete(old.id)
-                        }
-                    }
-                } else if (breathing) {
-                    when (val drop = breathingClips.offer(id, share ?: 0f)) {
-                        null -> Unit
-                        id -> keepClip = false
-                        else -> db.events().forNight(nightId).firstOrNull { it.id == drop }?.let { old ->
-                            old.clipPath?.let { File(filesDir, it).delete() }
-                            db.events().setClipPath(old.id, null)
                         }
                     }
                 }
@@ -517,6 +556,10 @@ class ListeningService : Service() {
                         tonality = runCatching { Tonality.of(event.pcm, sampleRate) }.getOrNull(),
                     ),
                 )
+                // Every so often, not on each piece: the pieces least like snoring lose their audio, never their row.
+                if (breathing && ++breathingClips % 20 == 0) {
+                    runCatching { trimBreathingClips(db.events(), filesDir, nightId, BREATHING_CLIPS_WHILE_RECORDING) }
+                }
                 // Only snoring counts on the live notification; breathing and uncertain wait for the report.
                 if (heard && !breathing) {
                     ListeningState.update { it.copy(eventCount = it.eventCount + 1) }
@@ -681,6 +724,9 @@ class ListeningService : Service() {
                     DetectionPrefs.setDiagnosticNight(this@ListeningService, false)
                     SummaryNotifier.postDiagnosticReady(this@ListeningService, diag.clips.size, diag.dropped.values.sum())
                 }
+                // Judge each continuous stretch as a whole, then keep audio only for the loud breathing
+                // worth a listen; snoring keeps all of its clips.
+                runCatching { judgeNight(db.events(), filesDir, nightId) }
                 finishNight(db.nights(), db.events(), night, System.currentTimeMillis())
                 if (db.nights().all().none { it.id == nightId }) {
                     // A trivial session was dropped: its diagnostics go with it.
@@ -763,8 +809,8 @@ class ListeningService : Service() {
             // Typically ForegroundServiceStartNotAllowedException: the system does not allow a microphone
             // service to start from the background. Tell the user instead of failing silently.
             Log.w(TAG, "cannot enter the foreground: ${e.message}")
-            AutoListenNotifier.notifyNotStarted(this)
-            ListeningState.update { it.copy(error = "Android nie pozwolił włączyć nasłuchu w tle.") }
+            AutoListenNotifier.notifyNotStarted(this, app.chrapak.schedule.StandbyProblem.REFUSED)
+            ListeningState.update { it.copy(error = tr("Android nie pozwolił włączyć nasłuchu w tle.", "Android did not allow listening in the background.")) }
             stopSelf()
             false
         }
@@ -779,7 +825,7 @@ class ListeningService : Service() {
     private fun buildNotification(capturing: Boolean): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL_ID, tr("Nasłuch chrapania", "Listening for snoring"), NotificationManager.IMPORTANCE_LOW),
         )
         fun action(label: String, action: String, icon: Int, request: Int): Notification.Action {
             val intent = PendingIntent.getService(this, request, Intent(this, ListeningService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)
@@ -792,23 +838,25 @@ class ListeningService : Service() {
             .setContentIntent(open)
         if (capturing && startedByNap && !napConfirmed) {
             // A guess is not shown as a nap: a plain notification, no chip, no progress bar.
-            builder.setContentTitle("Sprawdzam, czy to drzemka")
-                .setContentText("Słucham kilka minut. Potwierdzę po oddechu lub chrapaniu w cichym pokoju.")
-                .addAction(action(getString(R.string.notification_stop), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
+            builder.setContentTitle(tr("Sprawdzam, czy to drzemka", "Checking whether it is a nap"))
+                .setContentText(tr("Słucham kilka minut. Potwierdzę po oddechu lub chrapaniu w cichym pokoju.", "I listen for a few minutes. Breathing or snoring in a quiet room confirms it."))
+                .addAction(action(tr("Zatrzymaj", "Stop"), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
         } else if (capturing) {
             val kind = when {
-                startedByNap -> "Drzemka w toku"
-                startedByWindow -> "Noc w toku"
-                else -> getString(R.string.notification_title)
+                startedByNap -> tr("Drzemka w toku", "Nap in progress")
+                startedByWindow -> tr("Noc w toku", "Night in progress")
+                else -> tr("Nasłuch aktywny", "Listening")
             }
             val events = ListeningState.status.value.eventCount
             val elapsedMs = (System.currentTimeMillis() - captureStartMs).coerceAtLeast(0)
             builder.setContentTitle(kind)
-                .setContentText("od ${timeLabel(captureStartMs)} · " + if (events == 0) "bez chrapania" else "$events ${plural(events, "epizod", "epizody", "epizodów")} chrapania")
+                .setContentText(tr("od ${timeLabel(captureStartMs)} · ", "since ${timeLabel(captureStartMs)} · ") +
+                    if (events == 0) tr("bez chrapania", "no snoring")
+                    else tr("$events ${plural(events, "epizod", "epizody", "epizodów")} chrapania", counted(events, "snoring episode", "snoring episodes")))
                 .setWhen(captureStartMs)
                 .setShowWhen(true)
                 .setUsesChronometer(true)
-                .addAction(action(getString(R.string.notification_stop), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
+                .addAction(action(tr("Zatrzymaj", "Stop"), ACTION_STOP, android.R.drawable.ic_media_pause, 0))
             // Android 16 "Live Updates": the system may promote this ongoing notification to the status bar
             // as a chip with the elapsed time, and show a progress bar toward the end of the window or nap.
             if (Build.VERSION.SDK_INT >= 36) {
@@ -825,11 +873,12 @@ class ListeningService : Service() {
             }
         } else {
             val start = AutoListenPrefs.startMin(this)
-            builder.setContentTitle(getString(R.string.notification_standby_title))
+            builder.setContentTitle(tr("Czuwam", "On standby"))
                 .setContentText(
-                    if (AutoListenPrefs.scheduleOn(this)) getString(R.string.notification_standby_text, ScheduleMath.format(start)) else getString(R.string.notification_standby_no_schedule),
+                    if (AutoListenPrefs.scheduleOn(this)) tr("Nasłuch włączy się o ${ScheduleMath.format(start)}", "Listening starts at ${ScheduleMath.format(start)}")
+                    else tr("Nasłuch włączysz ręcznie lub z kafelka", "Start listening by hand or from the tile"),
                 )
-                .addAction(action(getString(R.string.notification_standby_off), ACTION_DISARM, android.R.drawable.ic_menu_close_clear_cancel, 1))
+                .addAction(action(tr("Wyłącz czuwanie", "Turn off standby"), ACTION_DISARM, android.R.drawable.ic_menu_close_clear_cancel, 1))
         }
         return builder.build()
     }

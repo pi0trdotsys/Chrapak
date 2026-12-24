@@ -36,6 +36,7 @@ import app.chrapak.detection.RoomCalibrator
 import app.chrapak.detection.Sensitivity
 import app.chrapak.detection.configFor
 import app.chrapak.service.ListeningState
+import app.chrapak.tr
 import app.chrapak.ui.theme.Palette
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -63,7 +64,7 @@ fun DetectionCard() {
             val result = RoomCalibrator.calibrate(context)
             measuring = false
             if (result == null) {
-                message = "Nie udało się odczytać mikrofonu."
+                message = tr("Nie udało się odczytać mikrofonu.", "Could not read the microphone.")
             } else {
                 DetectionPrefs.setCalibratedFloorDb(context, result)
                 floor = result
@@ -71,14 +72,14 @@ fun DetectionCard() {
         }
     }
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) measure() else message = "Pomiar wymaga dostępu do mikrofonu."
+        if (granted) measure() else message = tr("Pomiar wymaga dostępu do mikrofonu.", "The measurement needs access to the microphone.")
     }
 
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Czułość wykrywania", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Czułość wykrywania", "Detection sensitivity"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "Jak cichy dźwięk zostaje zapisany. Wyższa łapie ciche chrapanie z daleka, ale zapisuje też więcej innych dźwięków. Czy to chrapanie, rozstrzyga potem model.",
+                tr("Jak cichy dźwięk zostaje zapisany. Wyższa łapie ciche chrapanie z daleka, ale zapisuje też więcej innych dźwięków. Czy to chrapanie, rozstrzyga potem model.", "How quiet a sound still gets saved. A higher one catches quiet snoring from afar, but also saves more other sounds. The model then decides whether it is snoring."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -96,40 +97,40 @@ fun DetectionCard() {
             }
             val threshold = configFor(sensitivity, floor).gate.absoluteMinDb
             Text(
-                "Próg: ${threshold.roundToInt()} dBFS" + (floor?.let { " · cisza w pokoju: ${it.roundToInt()} dBFS" } ?: ""),
+                tr("Próg", "Threshold") + ": ${threshold.roundToInt()} dBFS" + (floor?.let { tr(" · cisza w pokoju: ${it.roundToInt()} dBFS", " · silence in the room: ${it.roundToInt()} dBFS") } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
             )
 
-            Text("Kalibracja pokoju", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(tr("Kalibracja pokoju", "Room calibration"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Połóż telefon tam, gdzie leży w nocy, zrób ciszę i zmierz. W bardzo cichym pokoju próg się obniży, żeby nie przegapić cichego chrapania. Pomiar nigdy nie podnosi progu.",
+                tr("Połóż telefon tam, gdzie leży w nocy, zrób ciszę i zmierz. W bardzo cichym pokoju próg się obniży, żeby nie przegapić cichego chrapania. Pomiar nigdy nie podnosi progu.", "Put the phone where it lies at night, keep quiet and measure. In a very quiet room the threshold goes down so that quiet snoring is not missed. Measuring never raises it."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
             when {
                 measuring -> {
-                    Text("Słucham ciszy przez ${RoomCalibrator.LISTEN_MS / 1000} s…")
+                    Text(tr("Słucham ciszy przez ${RoomCalibrator.LISTEN_MS / 1000} s…", "Listening to the silence for ${RoomCalibrator.LISTEN_MS / 1000} s…"))
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Palette.primary, trackColor = Palette.border)
                 }
-                listening.listening -> Text("Zatrzymaj nasłuch, żeby zmierzyć pokój.", color = Palette.amber)
+                listening.listening -> Text(tr("Zatrzymaj nasłuch, żeby zmierzyć pokój.", "Stop listening to measure the room."), color = Palette.amber)
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
                         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                         if (granted) measure() else askMic.launch(Manifest.permission.RECORD_AUDIO)
-                    }) { Text(if (floor == null) "Zmierz ciszę" else "Zmierz ponownie") }
+                    }) { Text(if (floor == null) tr("Zmierz ciszę", "Measure the silence") else tr("Zmierz ponownie", "Measure again")) }
                     if (floor != null) {
                         TextButton(onClick = {
                             DetectionPrefs.clearCalibratedFloor(context)
                             floor = null
-                        }) { Text("Wyczyść") }
+                        }) { Text(tr("Wyczyść", "Clear")) }
                     }
                 }
             }
             message?.let { Text(it, color = Palette.amber, style = MaterialTheme.typography.bodySmall) }
-            Text("Tryb diagnostyczny", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(tr("Tryb diagnostyczny", "Diagnostic mode"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Przez jedną noc zapisuj też odrzucone dźwięki (do 40 nagrań po 20 s), żeby sprawdzić w Raporcie, czy model nie przeoczył chrapania. Wyłącza się sam.",
+                    tr("Przez jedną noc zapisuj też odrzucone dźwięki (do 40 nagrań po 20 s), żeby sprawdzić w Raporcie, czy model nie przeoczył chrapania. Wyłącza się sam.", "For one night also save the dropped sounds (up to 40 clips of 20 s), to check in the Report whether the model missed any snoring. It turns itself off."),
                     color = Palette.mutedForeground,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
@@ -139,7 +140,7 @@ fun DetectionCard() {
                     DetectionPrefs.setDiagnosticNight(context, it)
                 })
             }
-            Text("Zmiany działają od następnego nagrania.", color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
+            Text(tr("Zmiany działają od następnego nagrania.", "Changes apply from the next recording."), color = Palette.mutedForeground, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

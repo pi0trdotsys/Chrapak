@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.chrapak.tr
 import app.chrapak.ui.theme.ChrapakPalette
 import app.chrapak.ui.theme.Palette
 import app.chrapak.ui.theme.ThemeChoice
@@ -36,7 +37,7 @@ fun ThemeCard() {
     val current = ThemeState.choice
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Wygląd", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Wygląd", "Appearance"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             ThemeChoice.entries.forEach { choice ->
                 val enabled = choice != ThemeChoice.MATERIAL_YOU || materialYouAvailable()
                 val palette = paletteFor(choice)
@@ -52,7 +53,7 @@ fun ThemeCard() {
                     Column(Modifier.weight(1f)) {
                         Text(choice.label, fontWeight = FontWeight.Medium, color = if (enabled) Palette.foreground else Palette.mutedForeground)
                         Text(
-                            if (enabled) choice.description else "Wymaga Androida 12 lub nowszego",
+                            if (enabled) choice.description else tr("Wymaga Androida 12 lub nowszego", "Needs Android 12 or newer"),
                             style = MaterialTheme.typography.bodySmall,
                             color = Palette.mutedForeground,
                         )

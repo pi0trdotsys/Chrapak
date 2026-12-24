@@ -67,6 +67,7 @@ ksp {
 }
 
 dependencies {
+    implementation(libs.androidx.core.splashscreen)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
@@ -82,7 +83,9 @@ dependencies {
     implementation(libs.litert)
     implementation(libs.androidx.health.connect)
 
+    testImplementation("org.json:json:20240303") // the real parser instead of the android.jar stub
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
 
 // The YAMNet model is not in git (scripts/fetch-yamnet.sh downloads it). Without it the app still
