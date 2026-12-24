@@ -74,7 +74,7 @@ Ekran Noc i raport, od lewej: Ciemny, Jasny, Material You, Żar, Las i Czerń OL
 
 ### Aktualizacja
 
-Pobierz nowszy plik APK z [wydań](https://github.com/pi0trdotsys/Chrapak/releases/latest) i go otwórz. Nagrania i ustawienia zostają. Tylko wersje starsze niż 1.9.0 trzeba najpierw odinstalować, co usuwa nagrania, bo były podpisane innymi kluczami.
+Pobierz nowszy plik APK z [wydań](https://github.com/pi0trdotsys/Chrapak/releases/latest) i go otwórz. Nagrania i ustawienia zostają. Tylko wersje starsze niż 1.9.0 trzeba najpierw odinstalować, co usuwa nagrania, bo były podpisane innymi kluczami. Od pierwszej wersji po 1.10.0 aplikacja sama pokazuje też nowe wersje i instaluje je, gdy się zgodzisz.
 
 ### Sprawdzenie, skąd pochodzi plik
 
@@ -137,7 +137,7 @@ Pozostałe ekrany, motywy i sposób uruchomienia są na [osobnej stronie](docs/m
 
 ## Prywatność
 
-- **Bez konta, bez reklam i bez analityki.** Aplikacja nie prosi Androida o dostęp do internetu, więc nie ma jak czegokolwiek wysłać.
+- **Bez konta, bez reklam i bez analityki.** Wersje do 1.10.0 w ogóle nie proszą Androida o dostęp do internetu. Nowsze używają go tylko do jednego: żeby sprawdzić, czy na GitHubie jest nowa wersja, i ją pobrać.
 - **Nagrania zostają w prywatnej pamięci aplikacji.** Nie obejmuje ich kopia zapasowa Androida, a odinstalowanie aplikacji je usuwa. Klip opuszcza aplikację tylko wtedy, gdy go udostępnisz albo zapiszesz jako plik.
 - **Dane o zdrowiu są tylko odczytywane, nigdy zapisywane,** i tylko za Twoją zgodą. Możesz ją cofnąć w Health Connect.
 
