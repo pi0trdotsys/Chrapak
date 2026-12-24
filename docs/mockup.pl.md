@@ -16,6 +16,10 @@ To internetowa wersja ekranów aplikacji, która powstała przed aplikacją na A
 |:---:|:---:|
 | Trendy | Ustawienia |
 
+![Raport na szerokim ekranie: wynik 36, statystyki i oś czasu całej nocy z fazami snu, chrapaniem, SpO₂ i tętnem](mockup/raport-szeroki.png)
+
+*Raport na szerokim ekranie: wynik, statystyki i oś czasu całej nocy.*
+
 - **Noc:** start i stop nasłuchu, harmonogram, lista kontrolna przed snem.
 - **Raport:** wynik, statystyki nocy, wnioski i wspólna oś czasu z fazami snu, chrapaniem, SpO₂ i tętnem.
 - **Zdarzenia:** klipy z odtwarzaczem, filtry i oznaczanie fałszywych trafień.

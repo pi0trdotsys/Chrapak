@@ -129,11 +129,7 @@ W ustawieniach, w części **Źródła danych**, dotknij **Połącz Health Conne
 
 Ekrany powstały najpierw jako strona internetowa z 30 nocami zmyślonych danych. Ma ona też to, czego w aplikacji jeszcze nie ma: trendy i oznaczenia takie jak alkohol czy późny posiłek.
 
-![Raport w makiecie: wynik 36, statystyki i oś czasu całej nocy z fazami snu, chrapaniem, SpO₂ i tętnem](docs/mockup/raport-szeroki.png)
-
-*Raport w makiecie, od góry: wynik, statystyki i oś czasu z fazami snu, chrapaniem, SpO₂ i tętnem. Dane są zmyślone; to nie jest aplikacja ani prawdziwa noc.*
-
-Pozostałe ekrany, motywy i sposób uruchomienia są na [osobnej stronie](docs/mockup.pl.md).
+Jej ekrany, motywy i sposób uruchomienia są na [osobnej stronie](docs/mockup.pl.md).
 
 ## Prywatność
 

@@ -120,7 +120,7 @@ The score is the share of the night with snoring: 30% or more gives 100. Recordi
 
 ## Sleep data from a ring or a band
 
-In the settings, under **Źródła danych** (data sources), tap **Połącz Health Connect**. Chrapak reads sleep stages, heart rate and SpO₂ from every app that writes them there, and shows what each app wrote and how late.
+In the settings, under **Data sources**, tap **Connect Health Connect**. Chrapak reads sleep stages, heart rate and SpO₂ from every app that writes them there, and shows what each app wrote and how late.
 
 - **RingConn Gen 2 Air** writes all three, but hours later. The timeline fills in during the day, and the ring cannot tell the app that you have just fallen asleep.
 - **Xiaomi Smart Band 10** was meant to be the second source, but in the tests it wrote nothing to Health Connect.

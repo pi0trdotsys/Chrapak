@@ -16,6 +16,10 @@ This is a web version of the app's screens, made before the Android app. It show
 |:---:|:---:|
 | Trends | Settings |
 
+![The report on a wide screen: a score of 36, statistics, and a timeline of the whole night with sleep stages, snoring, SpO₂ and heart rate](mockup/raport-szeroki.png)
+
+*The report on a wide screen: the score, the statistics and a timeline of the whole night.*
+
 - **Noc** (night): start and stop listening, the schedule, a checklist before sleep.
 - **Raport** (report): the score, the statistics of the night, observations, and one timeline with sleep stages, snoring, SpO₂ and heart rate.
 - **Zdarzenia** (events): clips with a player, filters, and marking of false ones.
