@@ -38,6 +38,7 @@ import app.chrapak.schedule.AutoListenScheduler
 import app.chrapak.schedule.ScheduleMath
 import app.chrapak.service.ListeningService
 import app.chrapak.service.ListeningState
+import app.chrapak.tr
 import app.chrapak.ui.theme.Palette
 
 /** Standby on/off, the daily window, and how naps work. */
@@ -69,7 +70,7 @@ fun AutoListenCard() {
     Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Automatyczny nasłuch", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(tr("Automatyczny nasłuch", "Automatic listening"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Switch(
                     checked = status.armed,
                     onCheckedChange = { on ->
@@ -82,13 +83,13 @@ fun AutoListenCard() {
                 )
             }
             Text(
-                if (status.armed) "Czuwam. Telefon nic nie nagrywa, dopóki nie zacznie się okno poniżej albo nie włączysz nasłuchu sam."
-                else "Włącz czuwanie raz, a nasłuch będzie startował sam. W powiadomieniu zobaczysz, że czuwam.",
+                if (status.armed) tr("Czuwam. Telefon nic nie nagrywa, dopóki nie zacznie się okno poniżej albo nie włączysz nasłuchu sam.", "On standby. The phone records nothing until the time below or until you start listening yourself.")
+                else tr("Włącz czuwanie raz, a nasłuch będzie startował sam. W powiadomieniu zobaczysz, że czuwam.", "Turn on standby once and listening will start by itself. A notification shows that I am on standby."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Włączaj o stałej porze", style = MaterialTheme.typography.bodyLarge)
+                Text(tr("Włączaj o stałej porze", "Start at a set time"), style = MaterialTheme.typography.bodyLarge)
                 Switch(
                     checked = scheduleOn,
                     onCheckedChange = {
@@ -100,12 +101,12 @@ fun AutoListenCard() {
             }
             if (scheduleOn) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = { editingStart = true }, modifier = Modifier.weight(1f)) { Text("Od ${ScheduleMath.format(startMin)}") }
-                    OutlinedButton(onClick = { editingStart = false }, modifier = Modifier.weight(1f)) { Text("Do ${ScheduleMath.format(endMin)}") }
+                    OutlinedButton(onClick = { editingStart = true }, modifier = Modifier.weight(1f)) { Text(tr("Od ${ScheduleMath.format(startMin)}", "From ${ScheduleMath.format(startMin)}")) }
+                    OutlinedButton(onClick = { editingStart = false }, modifier = Modifier.weight(1f)) { Text(tr("Do ${ScheduleMath.format(endMin)}", "To ${ScheduleMath.format(endMin)}")) }
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Wykrywaj drzemki", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(tr("Wykrywaj drzemki", "Detect naps"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(
                     checked = napDetect,
                     onCheckedChange = {
@@ -117,18 +118,18 @@ fun AutoListenCard() {
             }
             if (napDetect) {
                 Text(
-                    "Poza oknem nocnym, gdy ekran jest wygaszony od 15 minut, a telefon leży nieruchomo (nie w kieszeni ani w ręku), zaczynam sprawdzać, czy to drzemka. Słucham kilka minut: jeśli słychać mowę, telewizję czy kroki, odpuszczam. Dopiero oddech lub chrapanie w cichym pokoju potwierdzają drzemkę, a wtedy pokazuję status na żywo. Kończy się po włączeniu ekranu albo po 3 godzinach.",
+                    tr("Poza oknem nocnym, gdy ekran jest wygaszony od 15 minut, a telefon leży nieruchomo (nie w kieszeni ani w ręku), zaczynam sprawdzać, czy to drzemka. Słucham kilka minut: jeśli słychać mowę, telewizję czy kroki, odpuszczam. Dopiero oddech lub chrapanie w cichym pokoju potwierdzają drzemkę, a wtedy pokazuję status na żywo. Kończy się po włączeniu ekranu albo po 3 godzinach.", "Outside the night hours, when the screen has been off for 15 minutes and the phone lies still (not in a pocket or a hand), I check whether it is a nap. I listen for a few minutes and give up if I hear speech, television or footsteps. Only breathing or snoring in a quiet room confirms a nap, and then I show a live status. It ends when the screen turns on or after 3 hours."),
                     color = Palette.mutedForeground,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             Text(
-                "Drzemki: dodaj kafelek „Chrapak” do Szybkich ustawień. Jedno dotknięcie włącza nasłuch na 3 godziny albo do ponownego dotknięcia.",
+                tr("Drzemki: dodaj kafelek „Chrapak” do Szybkich ustawień. Jedno dotknięcie włącza nasłuch na 3 godziny albo do ponownego dotknięcia.", "Naps: add the “Chrapak” tile to Quick Settings. One tap starts listening for 3 hours or until you tap again."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                "Pierścień nie uruchomi nasłuchu w chwili zaśnięcia: RingConn zapisuje sen do Health Connect z opóźnieniem wielu godzin, więc dane wiedzą o śnie dopiero po fakcie.",
+                tr("Pierścień nie uruchomi nasłuchu w chwili zaśnięcia: RingConn zapisuje sen do Health Connect z opóźnieniem wielu godzin, więc dane wiedzą o śnie dopiero po fakcie.", "A ring cannot start listening the moment you fall asleep: RingConn writes sleep to Health Connect many hours later, so the data knows about it only after the fact."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -140,7 +141,7 @@ fun AutoListenCard() {
         val picker = rememberTimePickerState(initialHour = initial / 60, initialMinute = initial % 60, is24Hour = true)
         AlertDialog(
             onDismissRequest = { editingStart = null },
-            title = { Text(if (isStart) "Początek nasłuchu" else "Koniec nasłuchu") },
+            title = { Text(if (isStart) tr("Początek nasłuchu", "Start listening at") else tr("Koniec nasłuchu", "Stop listening at")) },
             text = { TimePicker(state = picker) },
             confirmButton = {
                 TextButton(onClick = {
@@ -149,9 +150,9 @@ fun AutoListenCard() {
                     AutoListenPrefs.setWindow(context, startMin, endMin)
                     editingStart = null
                     applyChange()
-                }) { Text("Zapisz") }
+                }) { Text(tr("Zapisz", "Save")) }
             },
-            dismissButton = { TextButton(onClick = { editingStart = null }) { Text("Anuluj") } },
+            dismissButton = { TextButton(onClick = { editingStart = null }) { Text(tr("Anuluj", "Cancel")) } },
         )
     }
 }

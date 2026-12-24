@@ -53,10 +53,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.chrapak.R
+import app.chrapak.counted
+import app.chrapak.data.recordedText
 import app.chrapak.schedule.AutoListenPrefs
 import app.chrapak.schedule.ScheduleMath
 import app.chrapak.service.ListeningService
 import app.chrapak.service.ListeningState
+import app.chrapak.tr
 import app.chrapak.ui.theme.Palette
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -92,11 +95,11 @@ fun TonightScreen(onOpenSettings: () -> Unit) {
         Header(status.listening, status.armed, status.napChecking)
         ListenButton(listening = status.listening, onClick = toggle)
         StatusBlock(status.listening, status.sinceMs, status.eventCount, status.classifierActive, status.levelDb)
-        status.error?.let { Text(it, color = Palette.destructive, textAlign = TextAlign.Center) }
+        status.error?.let { Text(recordedText(it), color = Palette.destructive, textAlign = TextAlign.Center) }
         StandbyCard(status.armed, onOpenSettings)
         ReadinessCard(status.listening, onOpenSettings)
         Text(
-            "Dźwięk jest analizowany na telefonie. Nic nie wychodzi poza urządzenie.",
+            tr("Dźwięk jest analizowany na telefonie. Nagrania nie wychodzą poza urządzenie.", "Sound is analysed on the phone. Recordings never leave the device."),
             color = Palette.mutedForeground,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
@@ -118,10 +121,10 @@ private fun Header(listening: Boolean, armed: Boolean, checkingNap: Boolean) {
             Text("chrapak", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         val (dot, text) = when {
-            listening && checkingNap -> Palette.amber to "Sprawdzam drzemkę"
-            listening -> Palette.teal to "Nasłuch aktywny"
-            armed -> Palette.primary to "Czuwam"
-            else -> Palette.mutedForeground to "Spokojnej nocy"
+            listening && checkingNap -> Palette.amber to tr("Sprawdzam drzemkę", "Checking for a nap")
+            listening -> Palette.teal to tr("Nasłuch aktywny", "Listening")
+            armed -> Palette.primary to tr("Czuwam", "On standby")
+            else -> Palette.mutedForeground to tr("Spokojnej nocy", "Good night")
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Canvas(Modifier.size(8.dp)) { drawCircle(dot) }
@@ -144,7 +147,7 @@ private fun ListenButton(listening: Boolean, onClick: () -> Unit) {
     val primary = Palette.primary
     val onPrimary = Palette.onPrimary
     val soft = Palette.softPrimary
-    val label = if (listening) "Zatrzymaj nasłuch" else "Rozpocznij nasłuch"
+    val label = if (listening) tr("Zatrzymaj nasłuch", "Stop listening") else tr("Rozpocznij nasłuch", "Start listening")
     Box(
         Modifier
             .size(240.dp)
@@ -162,8 +165,8 @@ private fun ListenButton(listening: Boolean, onClick: () -> Unit) {
             drawCircle(primary, radius = base * (0.58f + 0.015f * phase), center = c)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (listening) "Zatrzymaj" else "Rozpocznij", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = onPrimary)
-            Text("nasłuch", style = MaterialTheme.typography.titleMedium, color = onPrimary.copy(alpha = 0.8f))
+            Text(if (listening) tr("Zatrzymaj", "Stop") else tr("Rozpocznij", "Start"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = onPrimary)
+            Text(tr("nasłuch", "listening"), style = MaterialTheme.typography.titleMedium, color = onPrimary.copy(alpha = 0.8f))
         }
     }
 }
@@ -180,14 +183,14 @@ private fun StatusBlock(listening: Boolean, sinceMs: Long?, events: Int, classif
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (listening && sinceMs != null) {
             Text(durationLabel((now - sinceMs).coerceAtLeast(0)), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("od ${timeLabel(sinceMs)}", color = Palette.mutedForeground)
+            Text(tr("od ${timeLabel(sinceMs)}", "since ${timeLabel(sinceMs)}"), color = Palette.mutedForeground)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(if (events == 1) "1 epizod" else "$events epizodów")
-                Chip(if (classifier) "klasyfikator: aktywny" else "klasyfikator: brak modelu")
+                Chip(tr("$events ${plural(events, "epizod", "epizody", "epizodów")}", counted(events, "episode", "episodes")))
+                Chip(if (classifier) tr("klasyfikator: aktywny", "classifier: active") else tr("klasyfikator: brak modelu", "classifier: no model"))
             }
         } else {
-            Text("Gotowy do nasłuchu", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Połóż telefon przy łóżku i dotknij przycisku.", color = Palette.mutedForeground, textAlign = TextAlign.Center)
+            Text(tr("Gotowy do nasłuchu", "Ready to listen"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(tr("Połóż telefon przy łóżku i dotknij przycisku.", "Put the phone by the bed and tap the button."), color = Palette.mutedForeground, textAlign = TextAlign.Center)
         }
         LevelBars(levelDb, listening)
     }
@@ -225,17 +228,17 @@ private fun StandbyCard(armed: Boolean, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (armed) "Czuwanie włączone" else "Czuwanie wyłączone", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(if (armed) tr("Czuwanie włączone", "Standby is on") else tr("Czuwanie wyłączone", "Standby is off"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val window = if (AutoListenPrefs.scheduleOn(context)) {
-                "Nasłuch włączy się sam od ${ScheduleMath.format(AutoListenPrefs.startMin(context))} do ${ScheduleMath.format(AutoListenPrefs.endMin(context))}."
-            } else "Nasłuch włączysz ręcznie."
+                tr("Nasłuch włączy się sam od ${ScheduleMath.format(AutoListenPrefs.startMin(context))} do ${ScheduleMath.format(AutoListenPrefs.endMin(context))}.", "Listening runs by itself from ${ScheduleMath.format(AutoListenPrefs.startMin(context))} to ${ScheduleMath.format(AutoListenPrefs.endMin(context))}.")
+            } else tr("Nasłuch włączysz ręcznie.", "You start listening by hand.")
             Text(
-                if (armed) window + if (AutoListenPrefs.napDetect(context)) " Drzemki w ciągu dnia wykrywam po bezruchu telefonu." else ""
-                else "Włącz czuwanie w Ustawieniach, a nasłuch będzie startował sam, bez otwierania aplikacji.",
+                if (armed) window + if (AutoListenPrefs.napDetect(context)) tr(" Drzemki w ciągu dnia wykrywam po bezruchu telefonu.", " During the day I spot naps when the phone lies still.") else ""
+                else tr("Włącz czuwanie w Ustawieniach, a nasłuch będzie startował sam, bez otwierania aplikacji.", "Turn on standby in Settings and listening will start by itself, without opening the app."),
                 color = Palette.mutedForeground,
                 style = MaterialTheme.typography.bodyMedium,
             )
-            OutlinedButton(onClick = onOpenSettings) { Text(if (armed) "Zmień w Ustawieniach" else "Włącz w Ustawieniach") }
+            OutlinedButton(onClick = onOpenSettings) { Text(if (armed) tr("Zmień w Ustawieniach", "Change in Settings") else tr("Włącz w Ustawieniach", "Turn on in Settings")) }
         }
     }
 }
@@ -251,15 +254,15 @@ private fun ReadinessCard(listening: Boolean, onOpenSettings: () -> Unit) {
     val batteryOk = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
     val charging = context.getSystemService(BatteryManager::class.java).isCharging
     val items = listOf(
-        Triple("Mikrofon", micOk, "Zezwól w ustawieniach aplikacji"),
-        Triple("Powiadomienia", notifOk, "Bez nich nie zobaczysz, że czuwam"),
-        Triple("Wyjątek od oszczędzania baterii", batteryOk, "Bez niego telefon może zgubić start nasłuchu"),
-        Triple("Telefon na ładowarce", charging, "Na całą noc lepiej podłączyć"),
+        Triple(tr("Mikrofon", "Microphone"), micOk, tr("Zezwól w ustawieniach aplikacji", "Allow it in the app settings")),
+        Triple(tr("Powiadomienia", "Notifications"), notifOk, tr("Bez nich nie zobaczysz, że czuwam", "Without them you will not see that I am on standby")),
+        Triple(tr("Wyjątek od oszczędzania baterii", "Battery saving exemption"), batteryOk, tr("Bez niego telefon może zgubić start nasłuchu", "Without it the phone may miss the start")),
+        Triple(tr("Telefon na ładowarce", "Phone on the charger"), charging, tr("Na całą noc lepiej podłączyć", "Better plugged in for the whole night")),
     )
     val missing = items.count { !it.second }
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Palette.card)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (missing == 0) "Wszystko gotowe na noc" else "Do poprawy przed nocą: $missing", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(if (missing == 0) tr("Wszystko gotowe na noc", "All set for the night") else tr("Do poprawy przed nocą: $missing", "To fix before the night: $missing"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val okColor = Palette.teal
             val attentionColor = Palette.amber
             items.forEach { (label, ok, hint) ->
@@ -271,7 +274,7 @@ private fun ReadinessCard(listening: Boolean, onOpenSettings: () -> Unit) {
                     }
                 }
             }
-            if (missing > 0 && !listening) OutlinedButton(onClick = onOpenSettings) { Text("Otwórz Ustawienia") }
+            if (missing > 0 && !listening) OutlinedButton(onClick = onOpenSettings) { Text(tr("Otwórz Ustawienia", "Open Settings")) }
         }
     }
 }

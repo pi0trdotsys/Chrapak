@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import app.chrapak.data.SnoreEventEntity
+import app.chrapak.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -41,6 +42,6 @@ object ClipExporter {
             clipData = ClipData.newRawUri(fileName(event), uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        return Intent.createChooser(send, "Udostępnij nagranie")
+        return Intent.createChooser(send, tr("Udostępnij nagranie", "Share the clip"))
     }
 }

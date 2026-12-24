@@ -25,6 +25,7 @@ import app.chrapak.data.isSnoring
 import app.chrapak.health.NightHealth
 import app.chrapak.health.SleepStageType
 import app.chrapak.health.VitalPoint
+import app.chrapak.tr
 import app.chrapak.ui.theme.ChrapakPalette
 import app.chrapak.ui.theme.LocalPalette
 import app.chrapak.ui.timeLabel
@@ -106,7 +107,7 @@ fun Timeline(
         drawVital(colors, health.heartRate, health.heartRate.minOfOrNull { it.value } ?: 50.0, (health.heartRate.maxOfOrNull { it.value } ?: 80.0).coerceAtLeast((health.heartRate.minOfOrNull { it.value } ?: 50.0) + 10), ::x, heart, usable, colors.heart, 1.8f)
 
         if (health.isEmpty && !connected) {
-            val layout = measurer.measure("Połącz Health Connect w Ustawieniach, aby zobaczyć sen i tętno.", labelStyle)
+            val layout = measurer.measure(tr("Połącz Health Connect w Ustawieniach, aby zobaczyć sen i tętno.", "Connect Health Connect in Settings to see sleep and heart rate."), labelStyle)
             drawText(layout, topLeft = Offset(padding, lane(hypno, 0.4f)))
         }
     }

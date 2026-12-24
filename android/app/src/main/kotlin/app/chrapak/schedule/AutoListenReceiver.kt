@@ -21,7 +21,7 @@ class AutoListenReceiver : BroadcastReceiver() {
                 // when this fails the service reports it and the user gets a notification.
                 runCatching {
                     context.startForegroundService(Intent(context, ListeningService::class.java).setAction(ListeningService.ACTION_WINDOW_START))
-                }.onFailure { AutoListenNotifier.notifyNotStarted(context) }
+                }.onFailure { AutoListenNotifier.notifyNotStarted(context, StandbyProblem.WINDOW_START_FAILED) }
             }
             ListeningService.ACTION_WATCHDOG -> {
                 AutoListenScheduler.reschedule(context)
@@ -33,7 +33,7 @@ class AutoListenReceiver : BroadcastReceiver() {
                 )
                 // Standby is only alive if the service runs; a dead one cannot start the microphone from here.
                 if (windowOpen && !ListeningState.status.value.armed) {
-                    AutoListenNotifier.notifyNotStarted(context)
+                    AutoListenNotifier.notifyNotStarted(context, StandbyProblem.STOPPED_IN_WINDOW)
                 } else if (windowOpen) {
                     runCatching {
                         context.startService(Intent(context, ListeningService::class.java).setAction(ListeningService.ACTION_WATCHDOG))
@@ -77,9 +77,26 @@ class AutoListenReceiver : BroadcastReceiver() {
                     nowMs = System.currentTimeMillis(),
                     skipUntilMs = PrepReminderPrefs.skipUntilMs(context),
                 )
-                if (decision.shouldNotify) PrepReminderNotifier.post(context)
+                if (decision.shouldNotify) {
+                    PrepReminderNotifier.post(context)
+                    PrepReminderRule.nextRepeatMs(System.currentTimeMillis(), windowStartMs(context))
+                        ?.let { AutoListenScheduler.schedulePrepRepeat(context, it) }
+                }
                 // Re-arm for the next day.
                 AutoListenScheduler.reschedule(context)
+            }
+            AutoListenScheduler.ACTION_PREP_REPEAT -> {
+                val now = System.currentTimeMillis()
+                when {
+                    // Plugged in meanwhile, or "Nie dziś": nothing more to say.
+                    isCharging(context) -> PrepReminderNotifier.cancel(context)
+                    PrepReminderPrefs.skipUntilMs(context) > now || !PrepReminderNotifier.isShowing(context) -> Unit
+                    else -> {
+                        PrepReminderNotifier.post(context, repeat = true)
+                        PrepReminderRule.nextRepeatMs(now, windowStartMs(context))
+                            ?.let { AutoListenScheduler.schedulePrepRepeat(context, it) }
+                    }
+                }
             }
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
                 app.chrapak.widget.StatusWidget.refresh(context)
@@ -88,11 +105,16 @@ class AutoListenReceiver : BroadcastReceiver() {
                 AutoListenScheduler.reschedule(context)
                 if (AutoListenPrefs.armed(context)) {
                     // After a restart or an update the standby service is gone and cannot be started from here.
-                    if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) {
-                        AutoListenNotifier.notifyNotStarted(context)
+                    when (intent.action) {
+                        Intent.ACTION_MY_PACKAGE_REPLACED -> AutoListenNotifier.notifyNotStarted(context, StandbyProblem.UPDATED)
+                        Intent.ACTION_BOOT_COMPLETED -> AutoListenNotifier.notifyNotStarted(context, StandbyProblem.REBOOTED)
                     }
                 }
             }
         }
     }
 }
+
+/** Tonight's window start: the next one, counted from a minute ago so the start itself still counts. */
+private fun windowStartMs(context: Context): Long =
+    ScheduleMath.nextOccurrenceMs(System.currentTimeMillis() - 60_000L, AutoListenPrefs.startMin(context), java.time.ZoneId.systemDefault())

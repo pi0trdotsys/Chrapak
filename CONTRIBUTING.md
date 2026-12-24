@@ -21,7 +21,7 @@ After a releasable commit lands on `main`, the `Release Please` workflow opens (
 
 ## Checks before a PR
 
-Same as CI ([`web-ci.yml`](.github/workflows/web-ci.yml) for the mockup, [`android-release.yml`](.github/workflows/android-release.yml) for the app):
+Same as CI ([`web-ci.yml`](.github/workflows/web-ci.yml) for the mockup, [`android-ci.yml`](.github/workflows/android-ci.yml) for the app):
 
 ```bash
 # web mockup

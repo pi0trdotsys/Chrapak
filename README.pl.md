@@ -20,7 +20,7 @@
 
 Połóż telefon przy łóżku i idź spać. Chrapak, aplikacja na Androida, słucha przez całą noc, zapisuje krótkie klipy z chrapaniem, a rano ma gotowy raport. Dźwięk jest analizowany na telefonie i nigdzie nie jest wysyłany.
 
-Jeśli Twój pierścień albo opaska zapisuje dane w Health Connect, raport pokaże chrapanie obok faz snu, saturacji (SpO₂) i tętna. Aplikacja jest tylko po polsku. W repozytorium jest też jej [interaktywna makieta](docs/mockup.pl.md), która działa w przeglądarce.
+Jeśli Twój pierścień albo opaska zapisuje dane w Health Connect, raport pokaże chrapanie obok faz snu, saturacji (SpO₂) i tętna. Aplikacja mówi po polsku i po angielsku: tak jak telefon albo tak, jak wybierzesz w ustawieniach. W repozytorium jest też jej [interaktywna makieta](docs/mockup.pl.md), która działa w przeglądarce.
 
 ## Zrzuty ekranu
 

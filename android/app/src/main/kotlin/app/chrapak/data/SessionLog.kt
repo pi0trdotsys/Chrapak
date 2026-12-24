@@ -15,6 +15,8 @@ object SessionLog {
     const val END = "end"
     const val MIC_ERROR = "mic-error"
     const val MIC_BACK = "mic-back"
+    /** The "listening is not running" alert was shown; detail is the [app.chrapak.schedule.StandbyProblem]. */
+    const val ALERT = "alert"
     private const val MAX_LINES = 500
 
     /** Ends that are part of normal use, not interruptions. */
@@ -52,7 +54,7 @@ object SessionLog {
         val inRange = entries.filter { it.atMs in fromMs..toMs }
         return inRange.filter { e ->
             when (e.kind) {
-                MIC_ERROR, MIC_BACK -> true
+                MIC_ERROR, MIC_BACK, ALERT -> true
                 END -> NORMAL_ENDS.none { e.detail.startsWith(it) }
                 START -> e.atMs > fromMs + 60_000 // a restart in the middle of the night
                 else -> false

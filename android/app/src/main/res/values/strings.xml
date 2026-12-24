@@ -1,18 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android reads without the app. Everything else is in the code, in both languages: tr("…", "…"). -->
 <resources>
-    <string name="app_name">Chrapak</string>
-    <string name="notification_channel_name">Nasłuch chrapania</string>
-    <string name="notification_title">Nasłuch aktywny</string>
-    <string name="notification_stop">Zatrzymaj</string>
-    <string name="notification_standby_title">Czuwam</string>
-    <string name="notification_standby_text">Nasłuch włączy się o %1$s</string>
-    <string name="notification_standby_no_schedule">Nasłuch włączysz ręcznie lub z kafelka</string>
-    <string name="notification_standby_off">Wyłącz czuwanie</string>
-    <string name="notification_not_started_title">Nasłuch nie wystartował</string>
-    <string name="notification_not_started_text">Android nie pozwolił włączyć mikrofonu w tle. Otwórz Chrapak, aby wznowić czuwanie.</string>
-    <string name="tile_label">Chrapak</string>
-    <string name="widget_description">Bieżący stan nasłuchu: słucham, czuwam albo wyłączony</string>
-    <string name="notification_digest_title">Tydzień chrapania</string>
-    <string name="notification_prep_title">Nasłuch zacznie się o %1$s</string>
-    <string name="notification_prep_text">Telefon nie jest na ładowarce. Podłącz go i połóż przy łóżku, żeby noc nagrała się do końca.</string>
+    <string name="app_name" translatable="false">Chrapak</string>
+    <string name="tile_label" translatable="false">Chrapak</string>
+    <string name="widget_description">What Chrapak is doing now: listening, on standby or off</string>
+    <string name="widget_preview_title">Standby</string>
+    <string name="widget_preview_subtitle">Starts at 23:00</string>
 </resources>

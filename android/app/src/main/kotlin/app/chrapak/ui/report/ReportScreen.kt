@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.chrapak.counted
 import app.chrapak.data.NightEntity
 import app.chrapak.data.isSnoring
 import app.chrapak.data.NightRepository
@@ -44,6 +45,7 @@ import app.chrapak.data.SnoreEventEntity
 import app.chrapak.health.NightHealth
 import app.chrapak.report.NightReport
 import app.chrapak.report.NightStats
+import app.chrapak.tr
 import app.chrapak.ui.dateLabel
 import app.chrapak.data.isNap
 import app.chrapak.ui.plural
@@ -76,7 +78,7 @@ fun ReportScreen(
     val nights by produceState<List<NightEntity>?>(null, version) { value = repo.nights() }
     val all = nights
     if (all == null) {
-        Text("Wczytywanie…", Modifier.padding(24.dp), color = Palette.mutedForeground)
+        Text(tr("Wczytywanie…", "Loading…"), Modifier.padding(24.dp), color = Palette.mutedForeground)
         return
     }
     if (all.isEmpty()) {
@@ -94,8 +96,8 @@ fun ReportScreen(
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Spacer(Modifier.height(8.dp))
         Column {
-            Text("TWÓJ PORANNY RAPORT", style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
-            Text("Dzień dobry, spokojnie.", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(tr("TWÓJ PORANNY RAPORT", "YOUR MORNING REPORT"), style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
+            Text(tr("Dzień dobry, spokojnie.", "Good morning, take it easy."), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
         val listening by ListeningState.status.collectAsState()
         // Only the night the service is recording right now is "in progress"; an unclosed older one was cut short.
@@ -110,7 +112,7 @@ fun ReportScreen(
         )
         val current = data
         if (current == null) {
-            Text("Wczytywanie nocy…", color = Palette.mutedForeground)
+            Text(tr("Wczytywanie nocy…", "Loading the night…"), color = Palette.mutedForeground)
         } else {
             NightContent(repo, night, current, player, onOpenEvents, onChanged, onAnalyze, canDelete = !inProgress)
         }
@@ -121,8 +123,8 @@ fun ReportScreen(
 @Composable
 private fun EmptyReport() {
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Ta noc jest jeszcze przed Tobą", style = MaterialTheme.typography.headlineSmall)
-        Text("Nie ma jeszcze nagrań. Włącz nasłuch na ekranie Noc przed snem.", color = Palette.mutedForeground)
+        Text(tr("Ta noc jest jeszcze przed Tobą", "This night is still ahead of you"), style = MaterialTheme.typography.headlineSmall)
+        Text(tr("Nie ma jeszcze nagrań. Włącz nasłuch na ekranie Noc przed snem.", "No recordings yet. Start listening on the Night screen before you fall asleep."), color = Palette.mutedForeground)
     }
 }
 
@@ -135,7 +137,7 @@ private fun NightSelector(night: NightEntity, inProgress: Boolean, canPrev: Bool
                 Text(dateLabel(night.sleepStartMs), style = MaterialTheme.typography.titleMedium)
                 val end = night.sleepEndMs
                 Text(
-                    if (end == null) "od ${timeLabel(night.sleepStartMs)} · ${if (inProgress) "w trakcie" else "przerwana"}" else "${timeLabel(night.sleepStartMs)} – ${timeLabel(end)} · ${durationLabel(end - night.sleepStartMs)}",
+                    if (end == null) tr("od ${timeLabel(night.sleepStartMs)}", "from ${timeLabel(night.sleepStartMs)}") + " · " + if (inProgress) tr("w trakcie", "in progress") else tr("przerwana", "cut short") else "${timeLabel(night.sleepStartMs)} – ${timeLabel(end)} · ${durationLabel(end - night.sleepStartMs)}",
                     color = Palette.mutedForeground,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -163,13 +165,13 @@ private fun NightContent(
     val endMs = repo.endOf(night, data.events)
 
     if (data.events.isEmpty()) {
-        Text("W tej nocy nie wykryto chrapania.", color = Palette.mutedForeground)
+        Text(tr("W tej nocy nie wykryto chrapania.", "No snoring was detected this night."), color = Palette.mutedForeground)
     }
     ScoreSection(stats, stillRecording = night.sleepEndMs == null)
     StatsGrid(stats)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Twoja noc, w szczegółach", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(tr("Twoja noc, w szczegółach", "Your night in detail"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
             Column(Modifier.padding(12.dp)) {
                 Timeline(night.sleepStartMs, endMs, data.events, data.health, onEventTap = { selected = it }, connected = data.connected)
@@ -178,7 +180,7 @@ private fun NightContent(
         }
         SourceNote(data.health)
         OutlinedButton(onClick = { onOpenEvents(data.events, data.health) }, modifier = Modifier.fillMaxWidth(), enabled = data.events.isNotEmpty()) {
-            Text("Zobacz wszystkie nagrania (${data.events.count { it.isSnoring }})")
+            Text(tr("Zobacz wszystkie nagrania (${data.events.count { it.isSnoring }})", "See all recordings (${data.events.count { it.isSnoring }})"))
         }
     }
 
@@ -188,18 +190,21 @@ private fun NightContent(
 
     if (canDelete) {
         TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (night.isNap()) "Usuń tę drzemkę" else "Usuń tę noc", color = Palette.destructive)
+            Text(if (night.isNap()) tr("Usuń tę drzemkę", "Delete this nap") else tr("Usuń tę noc", "Delete this night"), color = Palette.destructive)
         }
     }
     if (confirmDelete) {
-        val what = if (night.isNap()) "drzemkę" else "noc"
+        val what = if (night.isNap()) tr("drzemkę", "nap") else tr("noc", "night")
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Usunąć $what?") },
+            title = { Text(tr("Usunąć $what?", "Delete the $what?")) },
             text = {
                 Text(
-                    "${dateLabel(night.sleepStartMs)}, ${timeLabel(night.sleepStartMs)}: ${data.events.size} " +
-                        "${plural(data.events.size, "nagranie", "nagrania", "nagrań")} i diagnostyka zostaną usunięte z telefonu. Tej operacji nie można cofnąć.",
+                    "${dateLabel(night.sleepStartMs)}, ${timeLabel(night.sleepStartMs)}: " +
+                        tr(
+                            "${data.events.size} ${plural(data.events.size, "nagranie", "nagrania", "nagrań")} i diagnostyka zostaną usunięte z telefonu. Tej operacji nie można cofnąć.",
+                            "${counted(data.events.size, "recording", "recordings")} and the diagnostics will be deleted from the phone. This cannot be undone.",
+                        ),
                 )
             },
             confirmButton = {
@@ -207,9 +212,9 @@ private fun NightContent(
                     confirmDelete = false
                     player.stop()
                     scope.launch { repo.deleteNight(night); onChanged() }
-                }) { Text("Usuń", color = Palette.destructive) }
+                }) { Text(tr("Usuń", "Delete"), color = Palette.destructive) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Anuluj") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Anuluj", "Cancel")) } },
         )
     }
 
@@ -245,20 +250,20 @@ private fun ScoreSection(stats: NightStats, stillRecording: Boolean) {
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (stats.tooShort) "–" else "${stats.score}", style = MaterialTheme.typography.headlineLarge)
-                Text("na 100", style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
+                Text(tr("na 100", "out of 100"), style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (stats.tooShort) {
-                Text(if (stillRecording) "Nagrywam" else "Krótkie nagranie", color = Palette.primary, style = MaterialTheme.typography.labelLarge)
+                Text(if (stillRecording) tr("Nagrywam", "Recording") else tr("Krótkie nagranie", "Short recording"), color = Palette.primary, style = MaterialTheme.typography.labelLarge)
                 Text(
-                    if (stillRecording) "Wynik pojawi się po 30 minutach nagrania." else "Wynik liczę dla nagrań od 30 minut. Chrapanie zajęło ${stats.percent}% czasu.",
+                    if (stillRecording) tr("Wynik pojawi się po 30 minutach nagrania.", "The score appears after 30 minutes of recording.") else tr("Wynik liczę dla nagrań od 30 minut. Chrapanie zajęło ${stats.percent}% czasu.", "Scores start at 30 minutes of recording. Snoring took ${stats.percent}% of the time."),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
             } else {
-                Text("${NightReport.scoreLabel(stats.score)} chrapanie", color = Palette.primary, style = MaterialTheme.typography.labelLarge)
-                Text("Chrapanie zajęło ${stats.percent}% nocy.", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(tr("${NightReport.scoreLabel(stats.score)} chrapanie", "${NightReport.scoreLabel(stats.score)} snoring"), color = Palette.primary, style = MaterialTheme.typography.labelLarge)
+                Text(tr("Chrapanie zajęło ${stats.percent}% nocy.", "Snoring took ${stats.percent}% of the night."), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -266,13 +271,14 @@ private fun ScoreSection(stats: NightStats, stillRecording: Boolean) {
 
 @Composable
 private fun StatsGrid(stats: NightStats) {
+    val loudest = tr("Najgłośniej", "Loudest")
     val cells = listOf(
-        "Czas chrapania" to durationLabel(stats.snoringMs),
-        "Część nocy" to "${stats.percent}%",
-        "Liczba epizodów" to "${stats.count}",
-        "Głośny oddech" to if (stats.breathingMs > 0) durationLabel(stats.breathingMs) else "–",
-        "Niepewne" to "${stats.suspectCount}",
-        "Najgłośniej" to (stats.peakDb?.let { dbLabel(it) } ?: "–"),
+        tr("Czas chrapania", "Snoring time") to durationLabel(stats.snoringMs),
+        tr("Część nocy", "Share of the night") to "${stats.percent}%",
+        tr("Liczba epizodów", "Episodes") to "${stats.count}",
+        tr("Głośny oddech", "Loud breathing") to if (stats.breathingMs > 0) durationLabel(stats.breathingMs) else "–",
+        tr("Niepewne", "Uncertain") to "${stats.suspectCount}",
+        loudest to (stats.peakDb?.let { dbLabel(it) } ?: "–"),
     )
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         cells.chunked(2).forEach { row ->
@@ -281,7 +287,7 @@ private fun StatsGrid(stats: NightStats) {
                     Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Palette.card)) {
                         Column(Modifier.padding(14.dp)) {
                             Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.mutedForeground)
-                            Text(value, style = MaterialTheme.typography.titleLarge, color = if (label == "Najgłośniej") Palette.amber else Palette.foreground)
+                            Text(value, style = MaterialTheme.typography.titleLarge, color = if (label == loudest) Palette.amber else Palette.foreground)
                         }
                     }
                 }
@@ -293,7 +299,7 @@ private fun StatsGrid(stats: NightStats) {
 @Composable
 private fun Legend() {
     Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        listOf("Sen" to Palette.primary, "Chrapanie" to Palette.amber, "Oddech" to Palette.mutedForeground, "SpO₂" to Palette.teal, "Tętno" to Palette.heart).forEach { (name, color) ->
+        listOf(tr("Sen", "Sleep") to Palette.primary, tr("Chrapanie", "Snoring") to Palette.amber, tr("Oddech", "Breathing") to Palette.mutedForeground, "SpO₂" to Palette.teal, tr("Tętno", "Heart rate") to Palette.heart).forEach { (name, color) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.size(8.dp)) { drawCircle(color) }
                 Spacer(Modifier.width(5.dp))
@@ -307,8 +313,8 @@ private fun Legend() {
 private fun SourceNote(health: NightHealth) {
     val origins = (health.spo2 + health.heartRate).map { it.origin }.distinct()
     val text = when {
-        health.isEmpty -> "Brak danych z Health Connect dla tej nocy."
-        else -> "Dane z Health Connect: " + origins.joinToString(", ").ifEmpty { "sen" }
+        health.isEmpty -> tr("Brak danych z Health Connect dla tej nocy.", "No Health Connect data for this night.")
+        else -> tr("Dane z Health Connect: ", "Data from Health Connect: ") + origins.joinToString(", ").ifEmpty { tr("sen", "sleep") }
     }
     Text(text, style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
 }
@@ -317,24 +323,24 @@ private fun SourceNote(health: NightHealth) {
 private fun Insights(stats: NightStats, data: NightData) {
     val cards = buildList {
         NightReport.remRatio(data.events, data.health.stages)?.takeIf { it >= 1.3 }?.let {
-            add("Chrapanie lubi fazę REM" to "W fazie REM chrapiesz ${decimal(it)}× częściej niż w pozostałych fazach snu.")
+            add(tr("Chrapanie lubi fazę REM", "Snoring likes REM sleep") to tr("W fazie REM chrapiesz ${decimal(it)}× częściej niż w pozostałych fazach snu.", "In REM sleep you snore ${decimal(it)}× more often than in the other stages."))
         }
         NightReport.lowestSpo2NearEvents(data.events, data.health.spo2)?.let { dip ->
             val value = dip.value.roundToInt()
             if (dip.value < 92.0) {
-                add("Warto obserwować SpO₂" to "W czasie chrapania lub do 90 s po nim saturacja spadła do $value% o ${timeLabel(dip.tsMs)}.")
+                add(tr("Warto obserwować SpO₂", "Keep an eye on SpO₂") to tr("W czasie chrapania lub do 90 s po nim saturacja spadła do $value% o ${timeLabel(dip.tsMs)}.", "While snoring or up to 90 s after it, your blood oxygen dropped to $value% at ${timeLabel(dip.tsMs)}."))
             } else {
-                add("SpO₂ w normie" to "Najniższa saturacja w czasie chrapania wyniosła $value%.")
+                add(tr("SpO₂ w normie", "SpO₂ is normal") to tr("Najniższa saturacja w czasie chrapania wyniosła $value%.", "The lowest blood oxygen while snoring was $value%."))
             }
         }
         stats.longest?.let { e ->
             val stage = NightReport.stageAt(data.health.stages, e.startMs)?.let { " · ${stageLabel(it)}" }.orEmpty()
-            add("Najdłuższy epizod" to "${durationLabel(e.durationMs)} nieprzerwanego chrapania o ${timeLabel(e.startMs)}$stage.")
+            add(tr("Najdłuższy epizod", "Longest episode") to tr("${durationLabel(e.durationMs)} nieprzerwanego chrapania o ${timeLabel(e.startMs)}$stage.", "${durationLabel(e.durationMs)} of unbroken snoring at ${timeLabel(e.startMs)}$stage."))
         }
     }
     if (cards.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Wnioski z tej nocy", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(tr("Wnioski z tej nocy", "What this night shows"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         cards.forEach { (title, text) ->
             Card(colors = CardDefaults.cardColors(containerColor = Palette.card)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -343,6 +349,6 @@ private fun Insights(stats: NightStats, data: NightData) {
                 }
             }
         }
-        Text("Obserwacje, nie diagnoza. Jeśli coś Cię niepokoi, porozmawiaj z lekarzem.", style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
+        Text(tr("Obserwacje, nie diagnoza. Jeśli coś Cię niepokoi, porozmawiaj z lekarzem.", "Observations, not a diagnosis. If something worries you, talk to a doctor."), style = MaterialTheme.typography.labelSmall, color = Palette.mutedForeground)
     }
 }

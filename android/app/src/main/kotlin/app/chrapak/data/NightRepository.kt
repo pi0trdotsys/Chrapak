@@ -73,17 +73,33 @@ class NightRepository(
         return refitBoundary()
     }
 
+    /**
+     * Once per install: fills in the stretch totals for nights recorded before stretches were judged
+     * as a whole, so their report follows the same rule. Nights older than the window counts are skipped.
+     */
+    suspend fun harmonizeOldNightsOnce() = withContext(Dispatchers.IO) {
+        val prefs = context.getSharedPreferences("bouts", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("done_v1", false)) return@withContext
+        db.nights().all().forEach { harmonizeBouts(db.events(), it.id) }
+        prefs.edit().putBoolean("done_v1", true).apply()
+    }
+
     /** Fits the snoring/breathing boundary to every label so far and saves it. */
     suspend fun refitBoundary(): SnoreBoundary.Fit = withContext(Dispatchers.IO) {
-        val labelled = db.events().labelled().mapNotNull { e -> e.snoreShare?.let { it to (e.userLabel == LABEL_SNORING) } }
+        val labelled = db.events().labelled().mapNotNull { e -> e.decidingShare?.let { it to (e.userLabel == LABEL_SNORING) } }
         SnoreBoundary.fit(labelled).also { SnoreBoundary.save(context, it.share) }
     }
 
-    suspend fun setFalsePositive(event: SnoreEventEntity, value: Boolean) = db.events().setFalsePositive(event.id, value)
+    /** A false alarm no longer counts towards its stretch, so the rest of the stretch is judged again. */
+    suspend fun setFalsePositive(event: SnoreEventEntity, value: Boolean) {
+        db.events().setFalsePositive(event.id, value)
+        harmonizeBouts(db.events(), event.nightId)
+    }
 
     suspend fun delete(event: SnoreEventEntity) {
         event.clipPath?.let { File(context.filesDir, it).delete() }
         db.events().delete(event.id)
+        harmonizeBouts(db.events(), event.nightId)
     }
 
     /** Every night with its episodes and the space its clips take, newest first, for the Recordings tab. */

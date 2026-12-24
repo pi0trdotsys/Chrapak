@@ -1,7 +1,11 @@
 package app.chrapak.ui
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import app.chrapak.AppLanguage
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,10 +24,13 @@ import app.chrapak.service.ListeningService
 import app.chrapak.service.ListeningState
 import app.chrapak.ui.theme.ChrapakTheme
 import app.chrapak.ui.theme.ThemeState
+import app.chrapak.update.AppUpdater
 
 class MainActivity : ComponentActivity() {
     private var openReport by mutableIntStateOf(0)
     private var openRecordings by mutableIntStateOf(0)
+
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -46,12 +53,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         showAppSplash()
         super.onCreate(savedInstanceState)
+        AppLanguage.refresh(this)
         ThemeState.load(applicationContext)
+        AppUpdater.start(application)
         app.chrapak.data.SnoreBoundary.load(applicationContext)
         if (intent?.getBooleanExtra(EXTRA_OPEN_REPORT, false) == true) openReport++
         if (intent?.getBooleanExtra(EXTRA_OPEN_RECORDINGS, false) == true) openRecordings++
         val health = HealthConnectSource(applicationContext)
         val repo = NightRepository(applicationContext, ChrapakDatabase.get(applicationContext), health)
+        lifecycleScope.launch { runCatching { repo.harmonizeOldNightsOnce() } }
         setContent {
             ChrapakTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

@@ -26,7 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="Czuwam"
+            android:text="@string/widget_preview_title"
             android:textColor="@color/widget_text"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -35,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="Start o 23:00"
+            android:text="@string/widget_preview_subtitle"
             android:textColor="@color/widget_subtext"
             android:textSize="12sp" />
     </LinearLayout>

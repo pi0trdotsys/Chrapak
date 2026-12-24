@@ -8,6 +8,7 @@ import app.chrapak.data.isUncertain
 import app.chrapak.health.SleepStageType
 import app.chrapak.health.StageSegment
 import app.chrapak.health.VitalPoint
+import app.chrapak.tr
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -40,6 +41,26 @@ object NightReport {
     const val MIN_SCORED_MS = 30 * 60_000L
 
     fun valid(events: List<SnoreEventEntity>) = events.filter { it.isSnoring }
+
+    /**
+     * The clock hour with the most snoring, as (start of that hour, snoring ms in it), or null when
+     * there is none. Episodes that cross an hour are split between the hours they touch.
+     */
+    fun busiestHour(events: List<SnoreEventEntity>, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Pair<Long, Long>? {
+        val byHour = sortedMapOf<Long, Long>()
+        for (e in valid(events)) {
+            var t = e.startMs
+            val end = e.startMs + e.durationMs
+            while (t < end) {
+                val hourStart = java.time.Instant.ofEpochMilli(t).atZone(zone).withMinute(0).withSecond(0).withNano(0).toInstant().toEpochMilli()
+                val hourEnd = hourStart + 3_600_000L
+                val piece = min(end, hourEnd) - t
+                byHour.merge(hourStart, piece, Long::plus)
+                t += piece
+            }
+        }
+        return byHour.maxByOrNull { it.value }?.toPair()
+    }
 
     /** Pieces closer than this belong to one episode. */
     const val BOUT_GAP_MS = 15_000L
@@ -96,10 +117,10 @@ object NightReport {
     }
 
     fun scoreLabel(score: Int, tooShort: Boolean = false) = when {
-        tooShort -> "Za krótka"
-        score < 40 -> "Lekkie"
-        score < 70 -> "Umiarkowane"
-        else -> "Silne"
+        tooShort -> tr("Za krótka", "Too short")
+        score < 40 -> tr("Lekkie", "Light")
+        score < 70 -> tr("Umiarkowane", "Moderate")
+        else -> tr("Silne", "Heavy")
     }
 
     fun stageAt(stages: List<StageSegment>, ms: Long): SleepStageType? =

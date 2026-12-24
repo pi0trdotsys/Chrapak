@@ -2,6 +2,7 @@ package app.chrapak.schedule
 
 import app.chrapak.data.NightEntity
 import app.chrapak.report.NightStats
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,5 +73,33 @@ class SummaryNotifierTest {
         assertTrue(SummaryNotifier.diagnosticText(clips = 12, dropped = 30).contains("12 odrzuconych dźwięków"))
         assertTrue(SummaryNotifier.diagnosticText(clips = 0, dropped = 3).contains("odrzucił 3 dźwięki"))
         assertTrue(SummaryNotifier.diagnosticText(clips = 0, dropped = 0).contains("nie złapał żadnego"))
+    }
+
+    @Test
+    fun `the expanded summary tells how the night went`() {
+        val zone = java.time.ZoneId.systemDefault()
+        val day = java.time.LocalDate.of(2026, 12, 20)
+        fun at(h: Int, m: Int) = day.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+        val min = 60_000L
+        val events = listOf(
+            app.chrapak.data.SnoreEventEntity("a", "n", at(3, 10), 5 * min, -50f, -60f, 0.9f, null),
+            app.chrapak.data.SnoreEventEntity("b", "n", at(3, 40), 4 * min, -45f, -60f, 0.9f, null),
+            app.chrapak.data.SnoreEventEntity("c", "n", at(5, 0), 2 * min, -55f, -60f, 0.9f, null),
+        )
+        val night = NightEntity("n", at(0, 30), at(7, 0))
+        val s = app.chrapak.report.NightReport.stats(night, events).copy(breathingMs = 40 * min)
+        val lines = SummaryNotifier.lines(s, events, previous = s.copy(score = s.score + 20))
+        assertTrue(lines.toString(), lines[0].startsWith("Chrapanie: 11 min"))
+        assertTrue(lines.toString(), lines.any { it == "Najwięcej: 03:00–04:00 (9 min)" })
+        assertTrue(lines.toString(), lines.any { it.startsWith("Najdłuższy epizod: 5 min od 03:10") })
+        assertTrue(lines.toString(), lines.any { it.startsWith("Głośny oddech: 40 min") })
+        assertTrue(lines.toString(), lines.any { it.contains("Lepiej niż poprzednio") })
+    }
+
+    @Test
+    fun `a quiet night still mentions loud breathing`() {
+        val lines = SummaryNotifier.lines(stats(count = 0).copy(breathingMs = 30 * 60_000L), emptyList())
+        assertEquals("Bez chrapania tej nocy.", lines[0])
+        assertTrue(lines.any { it.startsWith("Głośny oddech: 30 min") })
     }
 }
