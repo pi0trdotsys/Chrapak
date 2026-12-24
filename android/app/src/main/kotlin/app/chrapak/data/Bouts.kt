@@ -30,9 +30,39 @@ fun boutTotals(events: List<SnoreEventEntity>): Map<String, Pair<Int, Int>> {
     return out
 }
 
-/** Writes the stretch totals of one night into its pieces. */
+/** Writes the stretch totals of one night into its pieces, and clears them from pieces no longer in a stretch. */
 suspend fun harmonizeBouts(events: SnoreEventDao, nightId: String) {
-    for ((id, totals) in boutTotals(events.forNight(nightId))) events.setBout(id, totals.first, totals.second)
+    val pieces = events.forNight(nightId)
+    val totals = boutTotals(pieces)
+    for (e in pieces) {
+        val (wins, voiced) = totals[e.id] ?: (null to null)
+        if (e.boutWins != wins || e.boutVoiced != voiced) events.setBout(e.id, wins, voiced)
+    }
+}
+
+/**
+ * What happens when a night ends, however it ended: each continuous stretch is judged as a whole,
+ * then the audio not worth a listen goes. Snoring keeps all of its clips.
+ */
+suspend fun judgeNight(events: SnoreEventDao, filesDir: java.io.File, nightId: String) {
+    harmonizeBouts(events, nightId)
+    trimBreathingClips(events, filesDir, nightId)
+    trimUncertain(events, filesDir, nightId)
+}
+
+/** Uncertain episodes a night keeps for review: the most likely ones. */
+const val UNCERTAIN_PER_NIGHT = 10
+
+/**
+ * Removes uncertain episodes beyond the [UNCERTAIN_PER_NIGHT] most likely. Runs after the stretches
+ * are judged: a brief piece in the middle of a snoring stretch is snoring, not an uncertain episode.
+ */
+suspend fun trimUncertain(events: SnoreEventDao, filesDir: java.io.File, nightId: String) {
+    val uncertain = events.forNight(nightId).filter { it.isUncertain && !it.starred }
+    for (e in uncertain.sortedByDescending { it.confidence }.drop(UNCERTAIN_PER_NIGHT)) {
+        e.clipPath?.let { java.io.File(filesDir, it).delete() }
+        events.delete(e.id)
+    }
 }
 
 /** Loud-breathing clips a night keeps: the ones closest to the line, worth a listen and a label. */

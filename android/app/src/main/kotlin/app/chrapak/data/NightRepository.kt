@@ -90,11 +90,16 @@ class NightRepository(
         SnoreBoundary.fit(labelled).also { SnoreBoundary.save(context, it.share) }
     }
 
-    suspend fun setFalsePositive(event: SnoreEventEntity, value: Boolean) = db.events().setFalsePositive(event.id, value)
+    /** A false alarm no longer counts towards its stretch, so the rest of the stretch is judged again. */
+    suspend fun setFalsePositive(event: SnoreEventEntity, value: Boolean) {
+        db.events().setFalsePositive(event.id, value)
+        harmonizeBouts(db.events(), event.nightId)
+    }
 
     suspend fun delete(event: SnoreEventEntity) {
         event.clipPath?.let { File(context.filesDir, it).delete() }
         db.events().delete(event.id)
+        harmonizeBouts(db.events(), event.nightId)
     }
 
     /** Every night with its episodes and the space its clips take, newest first, for the Recordings tab. */

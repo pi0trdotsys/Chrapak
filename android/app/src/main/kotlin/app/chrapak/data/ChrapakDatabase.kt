@@ -71,9 +71,9 @@ interface SnoreEventDao {
     @Query("DELETE FROM snore_events WHERE nightId = :nightId")
     suspend fun deleteForNight(nightId: String)
 
-    /** Uncertain episodes nobody kept: their clips are removed after a while to save space. */
-    @Query("SELECT * FROM snore_events WHERE starred = 0 AND falsePositive = 0 AND confidence < :belowConfidence AND startMs < :beforeMs")
-    suspend fun uncertainBefore(beforeMs: Long, belowConfidence: Float): List<SnoreEventEntity>
+    /** Episodes nobody kept, labelled or marked, older than [beforeMs]; the caller picks the uncertain ones. */
+    @Query("SELECT * FROM snore_events WHERE starred = 0 AND falsePositive = 0 AND userLabel IS NULL AND startMs < :beforeMs")
+    suspend fun unreviewedBefore(beforeMs: Long): List<SnoreEventEntity>
 }
 
 @Database(entities = [NightEntity::class, SnoreEventEntity::class], version = 3, exportSchema = true)
