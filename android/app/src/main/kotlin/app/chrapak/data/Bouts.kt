@@ -69,12 +69,17 @@ suspend fun trimUncertain(events: SnoreEventDao, filesDir: java.io.File, nightId
 const val BREATHING_CLIPS_PER_NIGHT = 10
 
 /**
- * After the stretches are judged, removes the audio of loud breathing beyond the
- * [BREATHING_CLIPS_PER_NIGHT] pieces in which snoring did best. The pieces stay, so their time still counts.
+ * Loud-breathing clips held while the night is still being recorded. A whole night of loud breathing is
+ * about 900 MB of audio (a minute is 1.9 MB), which used to stay on the phone until the morning.
  */
-suspend fun trimBreathingClips(events: SnoreEventDao, filesDir: java.io.File, nightId: String) {
+const val BREATHING_CLIPS_WHILE_RECORDING = 60
+
+/**
+ * Removes the audio of loud breathing beyond the [keep] pieces in which snoring did best. The pieces stay, so their time still counts.
+ */
+suspend fun trimBreathingClips(events: SnoreEventDao, filesDir: java.io.File, nightId: String, keep: Int = BREATHING_CLIPS_PER_NIGHT) {
     val breathing = events.forNight(nightId).filter { it.isBreathing && it.clipPath != null && !it.starred && it.userLabel == null }
-    for (e in breathing.sortedByDescending { it.snoreShare ?: 0f }.drop(BREATHING_CLIPS_PER_NIGHT)) {
+    for (e in breathing.sortedByDescending { it.snoreShare ?: 0f }.drop(keep)) {
         e.clipPath?.let { java.io.File(filesDir, it).delete() }
         events.setClipPath(e.id, null)
     }

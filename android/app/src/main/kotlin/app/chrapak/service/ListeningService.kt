@@ -37,7 +37,9 @@ import app.chrapak.data.closeOrphanedNights
 import app.chrapak.data.finishNight
 import app.chrapak.data.SnoreEventEntity
 import app.chrapak.data.SessionLog
+import app.chrapak.data.BREATHING_CLIPS_WHILE_RECORDING
 import app.chrapak.data.judgeNight
+import app.chrapak.data.trimBreathingClips
 import app.chrapak.data.EpisodeKind
 import app.chrapak.data.SnoreBoundary
 import app.chrapak.data.kindOf
@@ -506,6 +508,7 @@ class ListeningService : Service() {
 
         val events = Channel<DetectedEvent>(Channel.UNLIMITED)
         val uncertain = UncertainBudget()
+        var breathingClips = 0
         val writer = launch(Dispatchers.IO) {
             for (event in events) {
                 val id = UUID.randomUUID().toString()
@@ -544,6 +547,10 @@ class ListeningService : Service() {
                         tonality = runCatching { Tonality.of(event.pcm, sampleRate) }.getOrNull(),
                     ),
                 )
+                // Every so often, not on each piece: the pieces least like snoring lose their audio, never their row.
+                if (breathing && ++breathingClips % 20 == 0) {
+                    runCatching { trimBreathingClips(db.events(), filesDir, nightId, BREATHING_CLIPS_WHILE_RECORDING) }
+                }
                 // Only snoring counts on the live notification; breathing and uncertain wait for the report.
                 if (heard && !breathing) {
                     ListeningState.update { it.copy(eventCount = it.eventCount + 1) }

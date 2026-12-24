@@ -50,4 +50,13 @@ class NightCleanupTest {
         assertEquals(15, events.rows.count { it.isSnoring })
         assertEquals((5 until 15).map { "u$it" }, events.rows.filter { it.isUncertain }.map { it.id })
     }
+
+    @Test
+    fun `while recording, breathing clips are capped but every piece keeps its row`() = runBlocking {
+        val events = FakeEvents((0 until 80).map { piece("b$it", it * 600L, it % 30, 60) } + piece("snoring", 90_000, 60, 60))
+        trimBreathingClips(events, noFiles, "n", BREATHING_CLIPS_WHILE_RECORDING)
+        assertEquals(81, events.rows.size)
+        assertEquals(BREATHING_CLIPS_WHILE_RECORDING, events.rows.count { it.isBreathing && it.clipPath != null })
+        assertEquals("clips/snoring.wav", events.rows.last().clipPath)
+    }
 }
