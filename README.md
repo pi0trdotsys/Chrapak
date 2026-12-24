@@ -26,28 +26,28 @@ If your ring or band writes to Health Connect, the report shows the snoring next
 
 | ![The Noc (Night) screen while listening: a round stop button, the time and the sound level in the room](docs/screens/noc-nasluch.png) | ![The Raport (Report) screen: a score, the snoring time, the share of the night, the number of episodes](docs/screens/raport.png) | ![Analysis of one recording: the waveform with 12 snores marked, the rhythm and the longest pause](docs/screens/analiza.png) |
 |:---:|:---:|:---:|
-| Listening | Morning report | Analysis of one recording |
+| **Listening.** The round button stops it. Below: the time since the start, the number of episodes and the sound level in the room | **Morning report.** The score out of 100, the snoring time, its share of the night, the number of episodes and the loudest sound | **One recording.** The waveform with 12 snores marked, then their number, the rhythm, the longest pause and the loudest snore |
 
 <details>
 <summary>More screens</summary>
 
 | ![Night screen in standby: listening will start by itself at 23:00](docs/screens/noc-spoczynek.png) | ![Checklist before the night: microphone, notifications, battery exemption, charger](docs/screens/noc-gotowosc.png) | ![Timeline of the recording and the longest episode](docs/screens/raport-os-czasu.png) |
 |:---:|:---:|:---:|
-| Standby | Checklist before the night | Timeline and observations |
+| **Standby.** The round button starts listening now. The card below says that it will start by itself, from 23:00 to 07:00 | **Checklist.** Ready for the night: microphone, notifications, battery saving exemption, phone on the charger | **Timeline.** When the sounds came; there is no sleep data for this test. Below: the longest episode, 1 min 20 s of snoring without a break |
 | ![List of recordings with buttons to play, analyse, keep or delete](docs/screens/nagrania.png) | ![What the YAMNet model heard: the chance of snoring second by second and the most common sounds](docs/screens/analiza-model.png) | ![Settings of automatic listening: the hours and nap detection](docs/screens/ustawienia.png) |
-| Recordings | What the model heard | Automatic listening |
+| **Recordings.** Each with its length, loudest point and certainty, and buttons to play, analyse, keep, mark as false or delete | **What the model heard.** The chance of snoring second by second, and the most common sounds with their shares | **Automatic listening.** Switches for the whole feature, fixed hours, naps in the daytime and a summary after the night |
 | ![List of seven themes in the settings](docs/screens/ustawienia-wyglad.png) | ![The widget in four states: off, standby, checking for a nap, listening](docs/screens/widget-stany.png) | ![A chip with a moon icon and a timer in the status bar](docs/screens/live-update-chip.png) |
-| Themes in the settings | Widget | Live status, Android 16 or newer |
+| **Themes.** From the top: System, Light, Dark, Material You, Ember, Forest and OLED Black | **Widget.** Top row: off, waiting until 12:00. Bottom row: checking for a nap, listening | **Live status.** A moon and a timer in the status bar, on Android 16 or newer |
 
 ![The Night screen in six themes: Dark, Light, Material You, Ember, Forest, OLED Black](docs/screens/motywy-noc.png)
 
 ![The report in the same six themes](docs/screens/motywy-raport.png)
 
-The seventh theme, System, picks Light or Dark to match the phone. Material You takes its colours from the wallpaper and needs Android 12 or newer.
+The Night screen and the report, from the left: Dark, Light, Material You, Ember, Forest and OLED Black. The seventh theme, System, picks Light or Dark to match the phone. Material You takes its colours from the wallpaper and needs Android 12 or newer.
 
 </details>
 
-*Taken on a phone in November 2026, during a test of a few minutes with imitated snoring, so this is not a real night. The app has changed since: a recording this short no longer gets a score. The widget and the status bar chip come from an emulator, so they can look a little different on your phone.*
+*The app is in Polish, so the captions say what is on each screen. Taken on a phone in November 2026, during a test of a few minutes with imitated snoring, so this is not a real night. The app has changed since: a recording this short no longer gets a score. The widget and the status bar chip come from an emulator, so they can look a little different on your phone.*
 
 ## Features
 
@@ -131,7 +131,7 @@ The screens were first designed as a web page with 30 nights of invented data. I
 
 ![The report in the mockup: a score of 36, statistics, and a timeline of the whole night with sleep stages, snoring, SpO₂ and heart rate](docs/mockup/raport-szeroki.png)
 
-*This is the mockup with invented data, not the app and not a real night.*
+*The report in the mockup, from the top: the score, the statistics, and a timeline with sleep stages, snoring, SpO₂ and heart rate. The data is invented; this is not the app and not a real night.*
 
 The other screens, the themes and the instructions for running it are on [a separate page](docs/mockup.md).
 

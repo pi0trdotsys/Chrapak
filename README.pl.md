@@ -43,7 +43,7 @@ Jeśli Twój pierścień albo opaska zapisuje dane w Health Connect, raport poka
 
 ![Raport w tych samych sześciu motywach](docs/screens/motywy-raport.png)
 
-Siódmy motyw, Systemowy, wybiera Jasny albo Ciemny zgodnie z telefonem. Material You bierze kolory z tapety i wymaga Androida 12 lub nowszego.
+Ekran Noc i raport, od lewej: Ciemny, Jasny, Material You, Żar, Las i Czerń OLED. Siódmy motyw, Systemowy, wybiera Jasny albo Ciemny zgodnie z telefonem. Material You bierze kolory z tapety i wymaga Androida 12 lub nowszego.
 
 </details>
 
@@ -131,7 +131,7 @@ Ekrany powstały najpierw jako strona internetowa z 30 nocami zmyślonych danych
 
 ![Raport w makiecie: wynik 36, statystyki i oś czasu całej nocy z fazami snu, chrapaniem, SpO₂ i tętnem](docs/mockup/raport-szeroki.png)
 
-*To makieta ze zmyślonymi danymi, a nie aplikacja ani prawdziwa noc.*
+*Raport w makiecie, od góry: wynik, statystyki i oś czasu z fazami snu, chrapaniem, SpO₂ i tętnem. Dane są zmyślone; to nie jest aplikacja ani prawdziwa noc.*
 
 Pozostałe ekrany, motywy i sposób uruchomienia są na [osobnej stronie](docs/mockup.pl.md).
 
