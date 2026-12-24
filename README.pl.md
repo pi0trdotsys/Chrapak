@@ -1,195 +1,190 @@
-<p align="center"><img src="docs/icon/icon.svg" alt="Ikona Chrapak" width="120"></p>
+<div align="center">
+
+<img src="docs/icon/icon.svg" width="96" alt="">
 
 # Chrapak
 
-**Snore recording and sleep analysis app for Android · Aplikacja na Androida do nagrywania i analizy chrapania podczas snu**
+**Nagrywa chrapanie w nocy, a rano pokazuje, ile go było, kiedy i jak brzmiało.**
 
 [🇬🇧 English](README.md) · 🇵🇱 Polski
 
-[![License](https://img.shields.io/github/license/pi0trdotsys/Chrapak)](LICENSE)
-[![Najnowsze wydanie](https://img.shields.io/github/v/release/pi0trdotsys/Chrapak)](https://github.com/pi0trdotsys/Chrapak/releases/latest)
-![Android](https://img.shields.io/badge/Android-Kotlin-3DDC84?logo=android&logoColor=white)
+[![Web CI](https://github.com/pi0trdotsys/Chrapak/actions/workflows/web-ci.yml/badge.svg)](https://github.com/pi0trdotsys/Chrapak/actions/workflows/web-ci.yml)
+[![Wydanie](https://img.shields.io/github/v/release/pi0trdotsys/Chrapak)](https://github.com/pi0trdotsys/Chrapak/releases/latest)
+![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)
+[![Licencja](https://img.shields.io/github/license/pi0trdotsys/Chrapak)](LICENSE)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/pi0trdotsys/Chrapak)](https://scorecard.dev/viewer/?uri=github.com/pi0trdotsys/Chrapak)
 
-Aplikacja, która **nagrywa i analizuje Twoje chrapanie podczas snu** oraz zestawia je z danymi z pierścienia i opaski: fazami snu, saturacją (SpO₂) i tętnem. Nagrania zostają na telefonie.
+[**Pobierz**](https://github.com/pi0trdotsys/Chrapak/releases/latest) · [Historia zmian](https://github.com/pi0trdotsys/Chrapak/releases) · [Zgłoś problem](https://github.com/pi0trdotsys/Chrapak/issues)
 
-Projekt ma dwie części:
+</div>
 
-| Część | Gdzie | Stan |
-|---|---|---|
-| **Makieta interaktywna** (React, dane testowe) | `src/` | gotowa, z pięcioma motywami wyglądu |
-| **Aplikacja na Androida** (Kotlin, Jetpack Compose) | `android/` | działa na telefonie: automatyczny nasłuch (noc i drzemki o każdej porze poza nocą, potwierdzane dźwiękiem), detekcja dwustopniowa, raport z Health Connect, analiza nagrań, widżet, aktywność na żywo, motywy z Material You. Czeka na test pełnej nocy |
+Połóż telefon przy łóżku i idź spać. Chrapak, aplikacja na Androida, słucha przez całą noc, zapisuje krótkie klipy z chrapaniem, a rano ma gotowy raport. Dźwięk jest analizowany na telefonie i nigdzie nie jest wysyłany.
 
-Docelowy sprzęt: telefon z Androidem (mikrofon), **RingConn Gen 2 Air** i **Xiaomi Smart Band 10** jako źródła danych o śnie przez Health Connect.
+Jeśli Twój pierścień albo opaska zapisuje dane w Health Connect, raport pokaże chrapanie obok faz snu, saturacji (SpO₂) i tętna. Aplikacja jest tylko po polsku. W repozytorium jest też jej [interaktywna makieta](docs/mockup.pl.md), która działa w przeglądarce.
 
-## Aplikacja na Androida: zrzuty ekranu
+## Zrzuty ekranu
 
-Zrzuty z telefonu (Poco z Androidem 17, motyw Ciemny). Raport i nagrania pokazują dane testowe: naśladowane chrapanie z kilkuminutowych prób, a nie prawdziwą noc.
+| ![Ekran Noc podczas nasłuchu: okrągły przycisk zatrzymania, czas i poziom dźwięku w pokoju](docs/screens/noc-nasluch.png) | ![Ekran Raport: wynik, czas chrapania, część nocy i liczba epizodów](docs/screens/raport.png) | ![Analiza jednego nagrania: przebieg z zaznaczonymi 12 chrapnięciami, rytm i najdłuższa przerwa](docs/screens/analiza.png) |
+|:---:|:---:|:---:|
+| Nasłuch | Poranny raport | Analiza jednego nagrania |
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screens/noc-nasluch.png" width="230" alt="Ekran Noc podczas nasłuchu"><br><sub>Noc: nasłuch trwa</sub></td>
-    <td align="center"><img src="docs/screens/noc-gotowosc.png" width="230" alt="Ekran Noc, czuwanie i lista kontrolna"><br><sub>Noc: czuwanie i lista kontrolna</sub></td>
-    <td align="center"><img src="docs/screens/raport.png" width="230" alt="Poranny raport"><br><sub>Raport</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screens/raport-os-czasu.png" width="230" alt="Oś czasu nocy"><br><sub>Oś czasu i wnioski</sub></td>
-    <td align="center"><img src="docs/screens/nagrania.png" width="230" alt="Lista nagrań chrapania"><br><sub>Nagrania</sub></td>
-    <td align="center"><img src="docs/screens/analiza.png" width="230" alt="Analiza nagrania"><br><sub>Analiza: rytm, przerwy, pasma</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screens/analiza-model.png" width="230" alt="Co słyszy model YAMNet"><br><sub>Analiza: co słyszy YAMNet</sub></td>
-    <td align="center"><img src="docs/screens/ustawienia.png" width="230" alt="Ustawienia automatycznego nasłuchu"><br><sub>Ustawienia: automat</sub></td>
-    <td align="center"><img src="docs/screens/ustawienia-wyglad.png" width="230" alt="Wybór motywu"><br><sub>Ustawienia: wygląd</sub></td>
-  </tr>
-</table>
+<details>
+<summary>Więcej ekranów</summary>
 
-### Widżet i aktywność na żywo
+| ![Ekran Noc w czuwaniu: nasłuch włączy się sam o 23:00](docs/screens/noc-spoczynek.png) | ![Lista kontrolna przed nocą: mikrofon, powiadomienia, wyjątek od oszczędzania baterii, ładowarka](docs/screens/noc-gotowosc.png) | ![Oś czasu nagrania i najdłuższy epizod](docs/screens/raport-os-czasu.png) |
+|:---:|:---:|:---:|
+| Czuwanie | Lista kontrolna przed nocą | Oś czasu i wnioski |
+| ![Lista nagrań z przyciskami: odtwórz, analiza, zachowaj, usuń](docs/screens/nagrania.png) | ![Co usłyszał model YAMNet: szansa na chrapanie sekunda po sekundzie i najczęstsze dźwięki](docs/screens/analiza-model.png) | ![Ustawienia automatycznego nasłuchu: godziny i wykrywanie drzemek](docs/screens/ustawienia.png) |
+| Nagrania | Co usłyszał model | Automatyczny nasłuch |
+| ![Lista siedmiu motywów w ustawieniach](docs/screens/ustawienia-wyglad.png) | ![Widżet w czterech stanach: wyłączony, czuwam, sprawdzam, nasłuch](docs/screens/widget-stany.png) | ![Chip z ikoną księżyca i czasem w pasku stanu](docs/screens/live-update-chip.png) |
+| Motywy w ustawieniach | Widżet | Stan na żywo, Android 16 lub nowszy |
 
-Widżet 1×1 / 2×1 na ekran główny pokazuje bieżący stan: Nasłuch, Czuwam, Sprawdzam (kandydat na drzemkę czeka na potwierdzenie) albo Wyłączony. Na Androidzie 16+ trwający nasłuch jest też promowanym powiadomieniem, czyli chipem z czasem w pasku stanu. Chip pojawia się dopiero wtedy, gdy drzemka jest potwierdzona dźwiękiem w pokoju, więc fałszywy alarm go nie pokazuje.
+![Ekran Noc w sześciu motywach: Ciemny, Jasny, Material You, Żar, Las, Czerń OLED](docs/screens/motywy-noc.png)
 
-<img src="docs/screens/widget-stany.png" width="460" alt="Widżet w czterech stanach: Wyłączony, Czuwam, Sprawdzam, Nasłuch">
+![Raport w tych samych sześciu motywach](docs/screens/motywy-raport.png)
 
-<img src="docs/screens/live-update-chip.png" width="360" alt="Chip aktywności na żywo w pasku stanu">
+Ekran Noc i raport, od lewej: Ciemny, Jasny, Material You, Żar, Las i Czerń OLED. Siódmy motyw, Systemowy, wybiera Jasny albo Ciemny zgodnie z telefonem. Material You bierze kolory z tapety i wymaga Androida 12 lub nowszego.
 
-> Zrzuty widżetu i chipa pochodzą z emulatora Androida (z telefonu nie robiłem ich, bo ekran blokady i pasek stanu pokazują dane osobiste). Wygląd na Poco może się nieco różnić.
+</details>
 
-### Motywy w aplikacji
-
-Ten sam ekran w sześciu motywach (siódmy, Systemowy, wybiera Jasny lub Ciemny według telefonu). Material You bierze kolory z tapety telefonu.
-
-<img src="docs/screens/motywy-noc.png" alt="Ekran Noc w motywach: Ciemny, Jasny, Material You, Żar, Las, Czerń OLED">
-
-<img src="docs/screens/motywy-raport.png" alt="Raport w motywach: Ciemny, Jasny, Material You, Żar, Las, Czerń OLED">
+*Zrzuty z telefonu z listopada 2026, z kilkuminutowej próby z naśladowanym chrapaniem, więc to nie jest prawdziwa noc. Od tego czasu aplikacja się zmieniła: tak krótkie nagranie nie dostaje już wyniku. Widżet i chip w pasku stanu pochodzą z emulatora, więc na telefonie mogą wyglądać trochę inaczej.*
 
 ## Funkcje
 
-- Nagrywa chrapanie przez całą noc w usłudze pierwszoplanowej i zapisuje tylko krótkie klipy ze zdarzeniami; dźwięk jest analizowany na urządzeniu i nigdzie nie wysyłany.
-- Detekcja dwustopniowa: tania, stale działająca bramka energii, a potem klasyfikator YAMNet (klasa „Snoring”) tylko wtedy, gdy bramka przekroczy próg.
-- Automatyczny nasłuch: czuwanie z oknem nocnym oraz wykrywanie drzemek o dowolnej porze poza nocą, potwierdzane dźwiękiem; kafelek w Szybkich ustawieniach włącza nasłuch drzemki ręcznie.
-- Poranny raport ze wspólną osią czasu (fazy snu, chrapanie, SpO₂, tętno) i wnioskami, na danych o śnie odczytanych z Health Connect.
-- Lista nagrań z odtwarzaniem, filtrami i oznaczaniem fałszywych trafień oraz analiza klipu na telefonie (rytm, przerwy, pasma, co słyszy YAMNet).
-- Widżet 1×1 / 2×1 i, na Androidzie 16+, promowane powiadomienie z aktywnością na żywo.
-- Motywy: Systemowy, Jasny, Ciemny, Material You, Żar, Las i Czerń OLED.
-- Interaktywna makieta webowa aplikacji z 30 nocami danych testowych.
-
-## Technologie
-
-- **Aplikacja Android (`android/`):** Kotlin, Jetpack Compose, Room, usługa pierwszoplanowa typu `microphone`, Health Connect, LiteRT (YAMNet). minSdk 26, compile/target SDK 37.
-- **Makieta (`src/`):** React 19, TanStack Start, Tailwind CSS 4, Recharts, Vite; Bun.
-- **Wydania:** workflow GitHub Actions, który buduje podpisane APK na każdy tag `v*`.
+- **Zapisują się tylko krótkie klipy.** Rano słuchasz chrapania, a nie ośmiu godzin ciszy.
+- **Włącza się i wyłącza bez Ciebie.** Raz ustawiasz godziny, a telefon co noc słucha w tym oknie, także przy wygaszonym ekranie.
+- **Zauważa drzemki.** Gdy poza tymi godzinami telefon leży nieruchomo, Chrapak sprawdza po dźwięku, czy śpisz. Drzemkę możesz też włączyć z Szybkich ustawień.
+- **Głośny oddech to nie chrapanie.** Ma w raporcie osobny czas i nie podnosi wyniku. Gdy poprawisz ocenę kilku nagrań, granica między nimi dopasuje się do Ciebie.
+- **Raport z każdej nocy.** Wynik od 0 do 100, czas chrapania, liczba epizodów i oś czasu z fazami snu, SpO₂ i tętnem.
+- **Nagrania, które możesz sprawdzić.** Odtwarzaj je, zachowuj, oznaczaj fałszywe, udostępniaj i usuwaj. Analiza pokazuje rytm, przerwy i to, co model słyszał sekunda po sekundzie.
+- **Używanie telefonu się nie liczy.** Gdy go używasz, oglądasz film albo rozmawiasz, nic nie zapisuje się jako chrapanie. Pięć minut po odłożeniu telefonu nasłuch wraca, nawet jeśli dalej gra biały szum.
+- **Pusty raport sam się tłumaczy.** Zobaczysz, jak długo telefon słuchał, co odrzucił i dlaczego. Tryb diagnostyczny zachowuje odrzucone dźwięki z jednej nocy, żeby można było ich posłuchać.
+- **Powiadomienia z osobnymi przełącznikami.** Ciche podsumowanie po nocy, podsumowanie tygodnia w niedzielę i przypomnienie o ładowarce pół godziny przed startem.
+- **Widżet, stan na żywo i siedem motywów.** Wśród nich Material You i czysta czerń na ekrany OLED.
 
 ## Jak zacząć
 
-Zainstaluj aplikację na Androida z [najnowszego wydania](https://github.com/pi0trdotsys/Chrapak/releases/latest) (`chrapak-<wersja>.apk`).
+### Instalacja
 
-Budowanie samodzielnie (JDK 17+ i Android SDK, platforma 37; utwórz `android/local.properties` z linią `sdk.dir=<ścieżka do SDK>`). Modelu YAMNet nie ma w repozytorium, a build bez niego się nie uda:
+1. Na telefonie z Androidem 8 lub nowszym pobierz plik APK z [najnowszego wydania](https://github.com/pi0trdotsys/Chrapak/releases/latest) i go otwórz. Za pierwszym razem Android poprosi o zgodę na instalację.
+2. Otwórz Chrapaka, dotknij **Rozpocznij nasłuch** i zgódź się na mikrofon i powiadomienia.
+3. Żeby nasłuch startował sam, wejdź w **Ustawienia**, włącz **Automatyczny nasłuch** i ustaw swoje godziny.
+4. W tym samym miejscu, w części **Oszczędzanie baterii**, dotknij **Zezwól na pracę w tle**. Na telefonie Xiaomi albo POCO włącz też Autostart i ustaw baterię na „Bez ograniczeń”. Bez tego telefon może opóźnić albo pominąć start.
+5. Podłącz telefon do ładowarki i połóż go przy łóżku. W bardzo cichej sypialni pomaga **Kalibracja pokoju** w ustawieniach.
 
-```sh
-cd android
-./scripts/fetch-yamnet.sh          # pobiera app/src/main/assets/yamnet.tflite (sprawdza SHA-256)
-./gradlew :app:testDebugUnitTest
-./gradlew :app:assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
-```
+### Aktualizacja
 
-Podpis, build release i pozostałe szczegóły są w [`android/README.md`](android/README.md). Uruchomienie makiety: patrz [Uruchomienie makiety](#uruchomienie-makiety) niżej.
+Pobierz nowszy plik APK z [wydań](https://github.com/pi0trdotsys/Chrapak/releases/latest) i go otwórz. Nagrania i ustawienia zostają. Tylko wersje starsze niż 1.9.0 trzeba najpierw odinstalować, co usuwa nagrania, bo były podpisane innymi kluczami. Od pierwszej wersji po 1.10.0 aplikacja sama pokazuje też nowe wersje i instaluje je, gdy się zgodzisz.
 
-## Zweryfikuj wydanie
+### Sprawdzenie, skąd pochodzi plik
 
-Wydania zbudowane po 1.10.0 mają poświadczenie pochodzenia buildu dla APK (kto, z którego commita i workflow je zbudował). Mając [GitHub CLI](https://cli.github.com/) w wersji 2.49.0 lub nowszej, pobierz APK i uruchom:
+Wydania nowsze niż 1.10.0 mają poświadczenie: podpisany zapis, z którego commita i w którym workflow powstał plik APK. Pobrany plik sprawdzisz w [GitHub CLI](https://cli.github.com/) 2.49.0 lub nowszym:
 
-```sh
+```bash
 gh attestation verify chrapak-X.Y.Z.apk --repo pi0trdotsys/Chrapak
 ```
 
-Sukces oznacza, że plik jest bajt w bajt tym, co zbudował workflow wydań tego repozytorium. SBOM w formacie CycloneDX obok (`chrapak-X.Y.Z.sbom.cdx.json`) jest zwykłym załącznikiem i nie ma poświadczenia. Szczegóły: [`android/README.md`](android/README.md).
+Jeśli polecenie się powiedzie, plik jest dokładnie tym, co zbudował workflow tego repozytorium. Lista zależności obok (`chrapak-X.Y.Z.sbom.cdx.json`) to zwykły załącznik bez poświadczenia.
 
-## Współtworzenie
+### Budowanie ze źródeł
 
-Wersje, changelog i tagi wydań generuje [release-please](https://github.com/googleapis/release-please)
-z commitów w konwencji [Conventional Commits](https://www.conventionalcommits.org/). Tytuły commitów i PR
-piszemy jako `feat: ...` (wydanie minor), `fix: ...` (patch), `feat!: ...` (major) albo `docs:`, `ci:`,
-`chore:`, `test:` (bez wydania). Squash-merge używa tytułu PR, a format pilnuje check `PR title`.
+Potrzebne są JDK 17 lub nowsze i Android SDK (platforma 37). Ścieżkę do SDK wpisz w `android/local.properties` jako `sdk.dir=<ścieżka>`. Modelu YAMNet nie ma w repozytorium, a build bez niego się zatrzyma, dlatego skrypt go pobiera i sprawdza sumę SHA-256.
 
-## Status projektu
-
-Aktywny.
-
-## Licencja
-
-MIT - zobacz [LICENSE](LICENSE).
-
-## Motywy wyglądu (makieta)
-
-> Podglądy poniżej pochodzą z makiety webowej. W aplikacji na Androida motywy są w sekcji wyżej.
-
-
-Motyw wybierasz w **Ustawienia → Wygląd**, a wybór zapamiętuje się w przeglądarce. Motywy zmieniają tylko kolory i zaokrąglenia, układ ekranów jest wszędzie ten sam.
-
-<table>
-  <tr>
-    <th align="center">Północ</th>
-    <th align="center">Żar</th>
-    <th align="center">Las</th>
-    <th align="center">Czerń OLED</th>
-    <th align="center">Dzień</th>
-  </tr>
-  <tr>
-    <td><img src="docs/themes/polnoc.svg" alt="Motyw Północ" width="190"></td>
-    <td><img src="docs/themes/zar.svg" alt="Motyw Żar" width="190"></td>
-    <td><img src="docs/themes/las.svg" alt="Motyw Las" width="190"></td>
-    <td><img src="docs/themes/oled.svg" alt="Motyw Czerń OLED" width="190"></td>
-    <td><img src="docs/themes/dzien.svg" alt="Motyw Dzień" width="190"></td>
-  </tr>
-  <tr>
-    <td valign="top">Granat i fiolet. Domyślny.</td>
-    <td valign="top">Ciepły brąz i róż, mało niebieskiego światła. Do sypialni.</td>
-    <td valign="top">Głęboka zieleń i szałwia.</td>
-    <td valign="top">Czysta czerń. Oszczędza baterię na ekranie OLED.</td>
-    <td valign="top">Jasny, papierowy. Do porannego raportu.</td>
-  </tr>
-</table>
-
-Podglądy powstają z tokenów w [`src/styles.css`](src/styles.css), więc zawsze odpowiadają prawdziwej palecie. Po zmianie kolorów odśwież je poleceniem:
-
-```sh
-node scripts/generate-theme-svgs.mjs
+```bash
+git clone https://github.com/pi0trdotsys/Chrapak.git
+cd Chrapak/android
+./scripts/fetch-yamnet.sh
+./gradlew :app:assembleDebug
 ```
 
-## Ekrany makiety
+Plik APK powstaje w `android/app/build/outputs/apk/debug/app-debug.apk`. Podpis i build wydania opisuje [`android/README.md`](android/README.md).
 
-- **Noc**: start i stop nasłuchu, harmonogram, lista kontrolna przed snem.
-- **Raport**: wynik chrapania, statystyki nocy i wspólna oś czasu (fazy snu, chrapanie, SpO₂, tętno) oraz wnioski.
-- **Zdarzenia**: klipy z chrapaniem z odtwarzaczem, filtrami i oznaczaniem fałszywych trafień.
-- **Trendy**: 7, 30 i 90 nocy oraz wpływ czynników (alkohol, późny posiłek, pozycja snu).
-- **Ustawienia**: motyw, źródła danych, czułość wykrywania, pamięć, zasilanie (Xiaomi/HyperOS) i prywatność.
+## Jak działa wykrywanie
 
-Makieta używa 30 nocy danych testowych z [`src/data/mock.ts`](src/data/mock.ts). Typy w tym pliku (`SnoreEvent`, `SleepStage`, `VitalSample`, `Night`) są wzorem dla modelu danych aplikacji na Androida.
+Telefon pracuje całą noc, więc pierwszy krok jest jak najtańszy:
 
-## Uruchomienie makiety
+1. **Cały czas słucha prosta bramka.** Porównuje energię dźwięku w paśmie 100–2000 Hz z tym, jak cicho jest w pokoju. Żaden model jeszcze nie działa.
+2. **Gdy bramka się otworzy, budzi się model.** Mniej więcej co sekundę YAMNet, model rozpoznający dźwięki, ocenia, czy słyszy chrapanie, oddech, mowę, telewizję czy coś innego.
+3. **Każdy epizod jest oceniany na końcu.** To chrapanie, jeśli wygrało z oddechem w co najmniej 60% sekund, w których było wyraźnie słychać jedno albo drugie; Twoje poprawki przesuwają tę granicę. Pozostałe wyraźne epizody to głośny oddech. Mowa, telewizja, szelest i kaszel są odrzucane bez zapisu dźwięku.
+4. **Do pamięci telefonu trafiają tylko klipy.** Aplikacja zawsze pamięta ostatnie 5 sekund, więc klip zaczyna się tuż przed dźwiękiem. Klipów z głośnym oddechem i z dźwiękami, których model nie był pewny, zostaje najwyżej po 10 na noc. Po tygodniu znikają, chyba że je zachowasz.
 
-Potrzebujesz [Bun](https://bun.sh) (albo Node.js 20+).
+Wynik to udział chrapania w nocy: 30% i więcej daje 100. Nagrania krótsze niż 30 minut nie dostają wyniku. Każdy etap, razem z pomiarami, opisuje [`android/README.md`](android/README.md).
 
-```sh
-bun install
-bun run dev      # serwer deweloperski
-bun run test     # testy
-bun run build    # build produkcyjny
-```
+## Automatyczny nasłuch
 
-## Jak ma działać detekcja
+- **W nocy.** W czuwaniu mikrofon jest wyłączony. Chrapak włącza go na początku Twoich godzin, domyślnie 23:00–07:00, i wyłącza na końcu.
+- **Podczas drzemek.** Gdy poza tymi godzinami ekran jest wygaszony od 15 minut, a telefon leży nieruchomo, aplikacja słucha przez najwyżej 20 minut. Mowa, telewizja albo kroki odwołują drzemkę, a chrapanie lub spokojny oddech ją potwierdzają. Drzemka kończy się po włączeniu ekranu albo po 3 godzinach.
+- **Ręcznie.** Na Androidzie 10 lub nowszym dodaj do Szybkich ustawień kafelek **Chrapak**. Jedno dotknięcie włącza nasłuch na 3 godziny albo do następnego dotknięcia.
+- **Na ekranie głównym.** Widżet mówi, czy Chrapak słucha, czuwa, sprawdza drzemkę, czy jest wyłączony. Na Androidzie 16 lub nowszym w pasku stanu pojawia się też chip z czasem, a przy drzemce dopiero po jej potwierdzeniu.
+- **Po restarcie.** Po ponownym uruchomieniu telefonu albo aktualizacji aplikacji otwórz raz Chrapaka, bo Android nie pozwala mu włączyć mikrofonu z tła. Przypomni o tym powiadomienie.
 
-Priorytetem jest minimalne zużycie energii, bo telefon nagrywa całą noc:
+## Dane o śnie z pierścienia lub opaski
 
-1. **Tania bramka** działa cały czas: energia w paśmie 100–2000 Hz na krótkich ramkach (16 kHz, mono) z adaptacyjnym progiem względem poziomu ciszy w pokoju. Nie używa żadnego modelu.
-2. **Klasyfikator** (YAMNet, klasa „Snoring") budzi się tylko wtedy, gdy bramka przekroczy próg.
-3. Bufor kołowy w pamięci przechowuje kilka sekund dźwięku przed zdarzeniem. Na dysk trafiają wyłącznie klipy ze zdarzeniami, a nie cała noc.
+W ustawieniach, w części **Źródła danych**, dotknij **Połącz Health Connect**. Chrapak czyta fazy snu, tętno i SpO₂ ze wszystkich aplikacji, które je tam zapisują, i pokazuje, co zapisała każda z nich i z jakim opóźnieniem.
 
-Szczegóły i stan prac: [`android/`](android/).
+- **RingConn Gen 2 Air** zapisuje wszystkie trzy rodzaje danych, ale wiele godzin później. Oś czasu uzupełnia się więc w ciągu dnia, a pierścień nie podpowie aplikacji, że właśnie zasypiasz.
+- **Xiaomi Smart Band 10** miała być drugim źródłem, ale w próbach nic nie zapisała w Health Connect.
+
+## Interaktywna makieta
+
+Ekrany powstały najpierw jako strona internetowa z 30 nocami zmyślonych danych. Ma ona też to, czego w aplikacji jeszcze nie ma: trendy i oznaczenia takie jak alkohol czy późny posiłek.
+
+![Raport w makiecie: wynik 36, statystyki i oś czasu całej nocy z fazami snu, chrapaniem, SpO₂ i tętnem](docs/mockup/raport-szeroki.png)
+
+*Raport w makiecie, od góry: wynik, statystyki i oś czasu z fazami snu, chrapaniem, SpO₂ i tętnem. Dane są zmyślone; to nie jest aplikacja ani prawdziwa noc.*
+
+Pozostałe ekrany, motywy i sposób uruchomienia są na [osobnej stronie](docs/mockup.pl.md).
 
 ## Prywatność
 
-Dźwięk jest analizowany na urządzeniu i nie jest nigdzie wysyłany. Dane o śnie, saturacji i tętnie są odczytywane z Health Connect za zgodą użytkownika.
+- **Bez konta, bez reklam i bez analityki.** Wersje do 1.10.0 w ogóle nie proszą Androida o dostęp do internetu. Nowsze używają go tylko do jednego: żeby sprawdzić, czy na GitHubie jest nowa wersja, i ją pobrać.
+- **Nagrania zostają w prywatnej pamięci aplikacji.** Nie obejmuje ich kopia zapasowa Androida, a odinstalowanie aplikacji je usuwa. Klip opuszcza aplikację tylko wtedy, gdy go udostępnisz albo zapiszesz jako plik.
+- **Dane o zdrowiu są tylko odczytywane, nigdy zapisywane,** i tylko za Twoją zgodą. Możesz ją cofnąć w Health Connect.
 
-## Zbudowano w
+## Technologie
 
-Makieta została zbudowana w [Lovable](https://lovable.dev). Zmiany wypchnięte na połączoną gałąź synchronizują się z edytorem Lovable, dlatego nie przepisuj opublikowanej historii gita.
+- **Aplikacja:** Kotlin, Jetpack Compose, Room, LiteRT z modelem YAMNet, Health Connect, usługa pierwszoplanowa z mikrofonem. `minSdk` 26, `targetSdk` 37.
+- **Makieta:** React 19, TanStack Start, Tailwind CSS 4, Recharts, Vite i Bun.
+- **Wydania:** GitHub Actions testuje, buduje i podpisuje plik APK dla każdego tagu z wersją.
+
+## Dla deweloperów
+
+Testy aplikacji uruchamia CI podczas budowania wydania, a sprawdzenie makiety przy każdym pull requeście:
+
+```bash
+# aplikacja, w android/, po pobraniu modelu
+./gradlew :app:testDebugUnitTest
+
+# makieta, w głównym katalogu
+bun install --frozen-lockfile
+bun run lint
+bun run test
+bun run build
+```
+
+| Ścieżka | Co tam jest |
+|---|---|
+| `android/` | Aplikacja. Jej [README](android/README.md) opisuje wykrywanie, pracę w tle, zużycie energii i podpis |
+| `src/` | Makieta |
+| `docs/` | Zrzuty ekranu, ikona i [strona o makiecie](docs/mockup.pl.md) |
+
+### Współtworzenie
+
+Tytuły commitów i pull requestów mają format [Conventional Commits](https://www.conventionalcommits.org/), bo [release-please](https://github.com/googleapis/release-please) tworzy z nich wersje, listę zmian i tagi. Zasady są w pliku [CONTRIBUTING.md](CONTRIBUTING.md) (po angielsku). Repozytorium jest połączone z [Lovable](https://lovable.dev), więc nie przepisuj historii, która jest już opublikowana.
+
+## Status projektu
+
+Projekt aktywny. Znane ograniczenia:
+
+- **Najnowsze części czekają na wydanie.** Odróżnianie chrapania od głośnego oddechu, diagnostyka i usuwanie całej nocy trafią do pierwszej wersji po 1.10.0.
+- **Wykrywanie jest jeszcze dostrajane.** Jego progi pochodzą z krótkich prób i kilku nocy jednej osoby, więc zanim wyciągniesz wnioski, posłuchaj klipów.
+- **Aplikacja była sprawdzana na jednym telefonie,** POCO z Androidem 17. Automatyczne wykrycie drzemki od początku do końca nie jest na nim potwierdzone, a widżet był sprawdzany tylko na emulatorze.
+- **Zużycie baterii przez całą noc nie jest zmierzone.** Zostaw telefon na ładowarce.
+- **Klipy z chrapaniem zajmują miejsce.** Nie są skompresowane: godzina chrapania to ok. 115 MB i zostaje, dopóki jej nie usuniesz.
+- **Głośność jest podana w dBFS,** względem mikrofonu telefonu. To nie są decybele zmierzone w pokoju.
+
+## Licencja
+
+[MIT](LICENSE). Model [YAMNet](https://github.com/tensorflow/models/tree/master/research/audioset/yamnet) pochodzi od Google i ma własną licencję, Apache 2.0. Makieta powstała w [Lovable](https://lovable.dev).
+
+Chrapak pokazuje obserwacje, a nie diagnozę. Jeśli widzisz długie przerwy między chrapnięciami albo budzisz się z dusznością, porozmawiaj z lekarzem.
