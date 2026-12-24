@@ -24,30 +24,30 @@ If your ring or band writes to Health Connect, the report shows the snoring next
 
 ## Screenshots
 
-| ![The Noc (Night) screen while listening: a round stop button, the time and the sound level in the room](docs/screens/noc-nasluch.png) | ![The Raport (Report) screen: a score, the snoring time, the share of the night, the number of episodes](docs/screens/raport.png) | ![Analysis of one recording: the waveform with 12 snores marked, the rhythm and the longest pause](docs/screens/analiza.png) |
+| ![The Night screen while listening: a round stop button, the time and the sound level in the room](docs/screens/en/noc-nasluch.png) | ![The Report screen: a score, the snoring time, the share of the night, the number of episodes](docs/screens/en/raport.png) | ![Analysis of one recording: the waveform with 26 snores marked, the rhythm and the longest pause](docs/screens/en/analiza.png) |
 |:---:|:---:|:---:|
-| **Listening.** The round button stops it. Below: the time since the start, the number of episodes and the sound level in the room | **Morning report.** The score out of 100, the snoring time, its share of the night, the number of episodes and the loudest sound | **One recording.** The waveform with 12 snores marked, then their number, the rhythm, the longest pause and the loudest snore |
+| **Listening.** The round button stops it. Below: the time since the start, the number of episodes and the sound level in the room | **Morning report.** The score out of 100, the snoring time, its share of the night, the number of episodes and the loudest sound | **One recording.** The waveform with 26 snores marked, then their number, the rhythm, the longest pause and the loudest snore |
 
 <details>
 <summary>More screens</summary>
 
-| ![Night screen in standby: listening will start by itself at 23:00](docs/screens/noc-spoczynek.png) | ![Checklist before the night: microphone, notifications, battery exemption, charger](docs/screens/noc-gotowosc.png) | ![Timeline of the recording and the longest episode](docs/screens/raport-os-czasu.png) |
+| ![Night screen in standby: listening will start by itself at 23:00](docs/screens/en/noc-spoczynek.png) | ![Checklist before the night: microphone, notifications, battery exemption, charger](docs/screens/en/noc-gotowosc.png) | ![Timeline of the night: sleep stages, snoring, breathing, SpO₂ and heart rate](docs/screens/en/raport-os-czasu.png) |
 |:---:|:---:|:---:|
-| **Standby.** The round button starts listening now. The card below says that it will start by itself, from 23:00 to 07:00 | **Checklist.** Ready for the night: microphone, notifications, battery saving exemption, phone on the charger | **Timeline.** When the sounds came; there is no sleep data for this test. Below: the longest episode, 1 min 20 s of snoring without a break |
-| ![List of recordings with buttons to play, analyse, keep or delete](docs/screens/nagrania.png) | ![What the YAMNet model heard: the chance of snoring second by second and the most common sounds](docs/screens/analiza-model.png) | ![Settings of automatic listening: the hours and nap detection](docs/screens/ustawienia.png) |
-| **Recordings.** Each with its length, loudest point and certainty, and buttons to play, analyse, keep, mark as false or delete | **What the model heard.** The chance of snoring second by second, and the most common sounds with their shares | **Automatic listening.** Switches for the whole feature, fixed hours, naps in the daytime and a summary after the night |
-| ![List of seven themes in the settings](docs/screens/ustawienia-wyglad.png) | ![The widget in four states: off, standby, checking for a nap, listening](docs/screens/widget-stany.png) | ![A chip with a moon icon and a timer in the status bar](docs/screens/live-update-chip.png) |
-| **Themes.** From the top: System, Light, Dark, Material You, Ember, Forest and OLED Black | **Widget.** Top row: off, waiting until 12:00. Bottom row: checking for a nap, listening | **Live status.** A moon and a timer in the status bar, on Android 16 or newer |
+| **Standby.** The round button starts listening now. The card below says that it will start by itself, from 23:00 to 07:00 | **Checklist.** Ready for the night: microphone, notifications, battery saving exemption, phone on the charger | **Timeline.** Sleep stages, snoring, loud breathing, SpO₂ and heart rate, and what this night shows |
+| ![List of recordings with buttons to play, analyse, keep or delete](docs/screens/en/nagrania.png) | ![All nights with the number of episodes and the space they take](docs/screens/en/nagrania-archiwum.png) | ![Settings of automatic listening: the hours and nap detection](docs/screens/en/ustawienia.png) |
+| **Recordings.** Each with its length, loudest point and certainty, and buttons to play, analyse, keep, mark as false or delete | **All nights.** Nights and naps with the number of episodes and the space their recordings take | **Automatic listening.** Switches for the whole feature, fixed hours and naps in the daytime |
+| ![List of seven themes in the settings](docs/screens/en/ustawienia-wyglad.png) | ![Preview of the data from a ring: sleep stages, blood oxygen and heart rate](docs/screens/en/ustawienia-koniec.png) | ![A chip with a moon icon and a timer in the status bar](docs/screens/live-update-chip.png) |
+| **Themes.** From the top: System, Light, Dark, Material You, Ember, Forest and OLED black | **Data from a ring.** A preview of what Health Connect has for the last 24 hours | **Live status.** A moon and a timer in the status bar, on Android 16 or newer |
 
-![The Night screen in six themes: Dark, Light, Material You, Ember, Forest, OLED Black](docs/screens/motywy-noc.png)
+![The Night screen in six themes: Dark, Light, Material You, Ember, Forest, OLED black](docs/screens/en/motywy-noc.png)
 
-![The report in the same six themes](docs/screens/motywy-raport.png)
+![The report in the same six themes](docs/screens/en/motywy-raport.png)
 
-The Night screen and the report, from the left: Dark, Light, Material You, Ember, Forest and OLED Black. The seventh theme, System, picks Light or Dark to match the phone. Material You takes its colours from the wallpaper and needs Android 12 or newer.
+The Night screen and the report, from the left: Dark, Light, Material You, Ember, Forest and OLED black. The seventh theme, System, picks Light or Dark to match the phone. Material You takes its colours from the wallpaper and needs Android 12 or newer.
 
 </details>
 
-*The app is in Polish, so the captions say what is on each screen. Taken on a phone in November 2026, during a test of a few minutes with imitated snoring, so this is not a real night. The app has changed since: a recording this short no longer gets a score. The widget and the status bar chip come from an emulator, so they can look a little different on your phone.*
+*Taken on a Pixel 8 Pro in December 2026. The night, the recordings and the ring data are invented. The status bar chip comes from an emulator, so it can look a little different on your phone.*
 
 ## Features
 
@@ -129,11 +129,7 @@ In the settings, under **Źródła danych** (data sources), tap **Połącz Healt
 
 The screens were first designed as a web page with 30 nights of invented data. It also has what the app does not have yet: trends and tags such as alcohol or a late meal.
 
-![The report in the mockup: a score of 36, statistics, and a timeline of the whole night with sleep stages, snoring, SpO₂ and heart rate](docs/mockup/raport-szeroki.png)
-
-*The report in the mockup, from the top: the score, the statistics, and a timeline with sleep stages, snoring, SpO₂ and heart rate. The data is invented; this is not the app and not a real night.*
-
-The other screens, the themes and the instructions for running it are on [a separate page](docs/mockup.md).
+The mockup is in Polish. Its screens, the themes and the instructions for running it are on [a separate page](docs/mockup.md).
 
 ## Privacy
 
