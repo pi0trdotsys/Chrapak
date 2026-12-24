@@ -33,8 +33,16 @@ object AutoListenScheduler {
 
     private const val TAG = "ChrapakAuto"
 
+    /**
+     * Sets every alarm again. A pending repeat of the charger alert is left alone while it still makes
+     * sense: this runs right after the alert is posted and then every five minutes from the watchdog,
+     * so clearing the repeat here meant the alert sounded once and never again.
+     */
     fun reschedule(context: Context) {
-        cancel(context)
+        cancelBoundaries(context)
+        if (NotificationPrefs.prepOff(context) || !AutoListenPrefs.armed(context) || !AutoListenPrefs.scheduleOn(context)) {
+            cancelPrepRepeat(context)
+        }
         scheduleWindow(context)
         scheduleDigest(context)
         schedulePrep(context)
@@ -93,14 +101,23 @@ object AutoListenScheduler {
         context.getSystemService(AlarmManager::class.java).cancel(pending(context, ListeningService.ACTION_NAP_CHECK, REQ_NAP))
     }
 
+    /** Everything off, with standby itself. */
     fun cancel(context: Context) {
+        cancelBoundaries(context)
+        cancelPrepRepeat(context)
+    }
+
+    private fun cancelPrepRepeat(context: Context) {
+        context.getSystemService(AlarmManager::class.java).cancel(pending(context, ACTION_PREP_REPEAT, REQ_PREP_REPEAT))
+    }
+
+    private fun cancelBoundaries(context: Context) {
         val alarms = context.getSystemService(AlarmManager::class.java)
         alarms.cancel(pending(context, ListeningService.ACTION_WINDOW_START, REQ_START))
         alarms.cancel(pending(context, ListeningService.ACTION_WINDOW_END, REQ_END))
         alarms.cancel(pending(context, ListeningService.ACTION_WATCHDOG, REQ_WATCHDOG))
         alarms.cancel(pending(context, ACTION_DIGEST, REQ_DIGEST))
         alarms.cancel(pending(context, ACTION_PREP, REQ_PREP))
-        alarms.cancel(pending(context, ACTION_PREP_REPEAT, REQ_PREP_REPEAT))
     }
 
     const val ACTION_DIGEST = "app.chrapak.action.DIGEST"
