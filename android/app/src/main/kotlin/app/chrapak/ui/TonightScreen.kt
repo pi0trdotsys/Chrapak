@@ -96,7 +96,7 @@ fun TonightScreen(onOpenSettings: () -> Unit) {
         StandbyCard(status.armed, onOpenSettings)
         ReadinessCard(status.listening, onOpenSettings)
         Text(
-            "Dźwięk jest analizowany na telefonie. Nic nie wychodzi poza urządzenie.",
+            "Dźwięk jest analizowany na telefonie. Nagrania nie wychodzą poza urządzenie.",
             color = Palette.mutedForeground,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,

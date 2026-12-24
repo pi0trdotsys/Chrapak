@@ -22,6 +22,7 @@ import app.chrapak.service.ListeningService
 import app.chrapak.service.ListeningState
 import app.chrapak.ui.theme.ChrapakTheme
 import app.chrapak.ui.theme.ThemeState
+import app.chrapak.update.AppUpdater
 
 class MainActivity : ComponentActivity() {
     private var openReport by mutableIntStateOf(0)
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeState.load(applicationContext)
+        AppUpdater.start(application)
         app.chrapak.data.SnoreBoundary.load(applicationContext)
         if (intent?.getBooleanExtra(EXTRA_OPEN_REPORT, false) == true) openReport++
         if (intent?.getBooleanExtra(EXTRA_OPEN_RECORDINGS, false) == true) openRecordings++
