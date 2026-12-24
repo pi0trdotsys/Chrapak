@@ -30,6 +30,9 @@
         android:name="android.hardware.microphone"
         android:required="true" />
 
+    <!-- The daily check for a new version waits for a network. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <application
         android:name=".ChrapakApp"
         android:localeConfig="@xml/locales_config"
@@ -118,7 +121,13 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <receiver android:name="app.chrapak.update.AppUpdateReceiver" android:exported="false" />
+        <receiver android:name="app.chrapak.update.AppUpdateReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
+        <service android:name="app.chrapak.update.UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
+        <activity android:name="app.chrapak.update.UpdateOpenActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest>
