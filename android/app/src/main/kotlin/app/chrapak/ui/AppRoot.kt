@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import app.chrapak.export.ClipExporter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -56,6 +58,21 @@ private data class EventsView(
     val backLabel: String,
 )
 
+private var watchingRecordings = false
+
+/**
+ * Installing an update stops the app, so nothing is offered or installed while a night is being recorded.
+ * The watch goes on after the screen is closed: the schedule, a notification or the tile can start a recording
+ * while an update is still being downloaded.
+ */
+private fun keepUpdatesAwayFromRecordings() {
+    if (watchingRecordings) return
+    watchingRecordings = true
+    CoroutineScope(Dispatchers.Main.immediate).launch {
+        ListeningState.status.map { it.listening }.distinctUntilChanged().collect { AppUpdater.setBusy(it) }
+    }
+}
+
 @Composable
 fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportRequest: Int = 0, openRecordingsRequest: Int = 0) {
     var tab by rememberSaveable { mutableStateOf(Tab.NOC) }
@@ -103,8 +120,7 @@ fun AppRoot(repo: NightRepository, health: HealthConnectSource, openReportReques
     }
     DisposableEffect(Unit) { onDispose { player.stop() } }
 
-    // Installing an update stops the app, so nothing is offered or installed while a night is being recorded.
-    LaunchedEffect(Unit) { ListeningState.status.map { it.listening }.distinctUntilChanged().collect { AppUpdater.setBusy(it) } }
+    LaunchedEffect(Unit) { keepUpdatesAwayFromRecordings() }
     UpdateHost(remember { UpdateTexts(true) })
 
     BackHandler(enabled = analysing != null) { analysing = null }
