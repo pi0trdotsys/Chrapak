@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.1](https://github.com/pi0trdotsys/Chrapak/compare/v1.11.0...v1.11.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **android:** the quick settings tile works on Android 8 to 13 ([ce20e99](https://github.com/pi0trdotsys/Chrapak/commit/ce20e990ea66c10e81fe721288c6a55b79e84570))
+* **android:** the quick settings tile works on Android 8 to 13 ([24484fd](https://github.com/pi0trdotsys/Chrapak/commit/24484fd9297aba24241083d256aed539b333816a))
+
 ## [1.11.0](https://github.com/pi0trdotsys/Chrapak/compare/v1.10.0...v1.11.0) (2026-12-24)
 
 
