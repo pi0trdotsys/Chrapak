@@ -14,7 +14,7 @@ android {
         applicationId = "app.chrapak"
         minSdk = 26
         targetSdk = 37
-        versionCode = 21
+        versionCode = 22
         versionName = "1.11.1" // x-release-please-version
     }
 
